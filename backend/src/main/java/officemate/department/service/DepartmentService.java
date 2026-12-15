@@ -96,6 +96,12 @@ public class DepartmentService {
         getDepartment(departmentId).removeManager();
     }
 
+    // 부서장 여부 (1번 내 정보, 3번 부서장 대기 목록, 화면 메뉴 표시에 사용)
+    // Role 에는 부서장이 없고, Department.manager 로 판단한다.
+    public boolean isManager(Long userId) {
+        return departmentRepository.existsByManagerId(userId);
+    }
+
     // 챗봇 제공용: 부서 이름으로 담당자·연락처 조회
     public DepartmentContactResponse getContact(String departmentName) {
         Department department = departmentRepository.findWithManagerByName(departmentName)

@@ -25,4 +25,7 @@ public interface DepartmentRepository extends JpaRepository<Department, Long> {
     // 챗봇용: 부서 이름으로 부서 + 부서장 연락처 조회
     @Query("select d from Department d left join fetch d.manager where d.name = :name")
     Optional<Department> findWithManagerByName(@Param("name") String name);
+
+    // 이 직원이 어떤 부서의 부서장인지 (manager.id 로 검색)
+    boolean existsByManagerId(Long userId);
 }
