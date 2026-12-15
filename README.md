@@ -6,7 +6,7 @@
 - **Backend:** Spring Boot 4.0.x, Java 17, Spring Data JPA, Spring Security 7 + JWT
 - **AI:** Spring AI 2.0.x (Chat · RAG · Tool) – Backend 프로젝트 안의 `ai/` 패키지
 - **DB:** MariaDB (업무 데이터) + PGvector (문서 임베딩)
-- **Frontend:** React (Vite)
+- **Frontend:** React + TypeScript (Vite)
 
 ## 폴더 구조
 ```
@@ -16,7 +16,15 @@ docs/       산출물 문서
 ```
 
 ## 실행 방법
-> 공통 기반이 올라오면 채웁니다. (`.env.example`, `docker compose up -d`, 백엔드·프론트 실행)
+> 공통 기반이 올라오면 채웁니다. (`.env.example`, `docker compose up -d`, 백엔드 실행)
+
+**프론트엔드** (Node 24)
+```bash
+cd frontend
+npm install
+npm run dev   # http://localhost:5173, /api 요청은 localhost:8080으로 전달
+```
+자세한 구조는 [`frontend/README.md`](frontend/README.md)를 봅니다.
 
 ## 팀원과 담당
 | 이름 | 역할 | 담당 기능 |

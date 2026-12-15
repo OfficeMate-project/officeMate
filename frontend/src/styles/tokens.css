@@ -1,0 +1,22 @@
+/* 디자인 토큰. Figma 변수와 이름을 맞추고, 컴포넌트 CSS에서는 색·간격 값을 직접 쓰지 않고 이 변수만 쓴다. */
+:root {
+  --font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
+
+  --color-primary: #2f6bff;
+  --color-text: #1f2329;
+  --color-text-sub: #6b7280;
+  --color-border: #e5e7eb;
+  --color-bg: #f7f8fa;
+  --color-surface: #ffffff;
+  --color-danger: #e5484d;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+}
