@@ -1,7 +1,8 @@
 # OfficeMate ERD (초안)
 
 > 작성: 이병규 (2번 조직·직원) / 상태: **초안 – 팀 합의 전**
-> `User`와 `Department`는 상세하게 적었고, 나머지 엔티티는 관계에 필요한 키만 적었습니다.
+> `User`와 `Department`는 상세하게 적었고, 나머지 엔티티는 관계에 필요한 키와 팀 결정 사항만 적었습니다.
+> 12/15 밤 결정 반영: 엔티티 6개, 회의실은 enum, 챗봇 대화는 Spring AI `ChatMemory`, 휴가 불가일 추가, 휴가·예약에 사유 필드.
 > 각 담당자가 자기 엔티티의 컬럼을 PR로 채워 주세요.
 
 ## ERD
@@ -12,8 +13,6 @@ erDiagram
     DEPARTMENT |o--o| USERS : "부서장"
     USERS ||--o{ LEAVE_REQUEST : "신청"
     USERS ||--o{ RESERVATION : "예약"
-    USERS ||--o{ CHAT_MESSAGE : "대화"
-    MEETING_ROOM ||--o{ RESERVATION : "예약됨"
 
     DEPARTMENT {
         bigint id PK
@@ -35,25 +34,22 @@ erDiagram
     LEAVE_REQUEST {
         bigint id PK
         bigint user_id FK "신청자"
+        varchar reason "사유 (부서장이 확인)"
         string 나머지 "3번 이가현 작성"
-    }
-
-    MEETING_ROOM {
-        bigint id PK
-        string 나머지 "4번 김민진 작성"
     }
 
     RESERVATION {
         bigint id PK
-        bigint meeting_room_id FK
+        varchar meeting_room "회의실 enum (A실, B실, C실)"
         bigint user_id FK "예약자"
+        varchar reason "사유"
         string 나머지 "4번 김민진 작성"
     }
 
-    CHAT_MESSAGE {
+    LEAVE_BLACKOUT {
         bigint id PK
-        bigint user_id FK
-        string 나머지 "6번 김유진 작성"
+        date blackout_date UK "휴가 불가일 (날짜당 1개)"
+        varchar reason "사유 (예: 분기 결산일)"
     }
 
     REGULATION_DOCUMENT {
@@ -69,6 +65,15 @@ erDiagram
 |---|---|---|
 | Department 1 : N User | `User.department_id` (`@ManyToOne`), `Department.users` (`@OneToMany(mappedBy)`) | 직원 목록, 삭제 검사에 사용 |
 | Department 1 : 1 User(부서장) | `Department.manager_id` (`@OneToOne`) | `User`와 `Department`가 서로를 참조하므로 `manager_id`는 nullable |
+
+### 휴가 불가일 (`LEAVE_BLACKOUT`)
+- 관리자가 등록하고 **전사에 적용**되므로 부서나 직원과 연관관계가 없습니다.
+- `blackout_date`에 unique 제약을 걸어 같은 날짜를 두 번 등록하지 못하게 합니다.
+- 3번 휴가는 신청 기간에 불가일이 있는지 이 테이블로 확인합니다. 테이블끼리 FK로 잇지 않고 Service 메서드로 연결합니다.
+
+### 엔티티가 아닌 것
+- **회의실:** `MeetingRoom` enum(이름, 정원 고정)입니다. `RESERVATION.meeting_room`에 enum 이름을 문자열로 저장합니다(`@Enumerated(STRING)`).
+- **챗봇 대화:** Spring AI `ChatMemory` 저장소가 자체 테이블에 저장합니다. 우리가 엔티티로 만들지 않습니다.
 
 ### 핵심 규칙과 ERD의 관계
 - **부서장은 부서당 1명**: `manager_id` 컬럼이 하나라서 구조상 1명만 들어갑니다. 한 사람이 여러 부서의 부서장이 되는 것은 `manager_id`에 unique 제약을 걸어 막습니다.
