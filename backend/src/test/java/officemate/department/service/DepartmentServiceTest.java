@@ -273,6 +273,37 @@ class DepartmentServiceTest {
         }
     }
 
+    @Nested
+    @DisplayName("부서장 여부 확인")
+    class IsManager {
+
+        @Test
+        @DisplayName("부서장으로 지정된 직원이면 true를 반환한다")
+        void managerReturnsTrue() {
+            // given
+            given(departmentRepository.existsByManagerId(6L)).willReturn(true);
+
+            // when
+            boolean result = departmentService.isManager(6L);
+
+            // then
+            assertThat(result).isTrue();
+        }
+
+        @Test
+        @DisplayName("부서장이 아닌 직원이면 false를 반환한다")
+        void nonManagerReturnsFalse() {
+            // given
+            given(departmentRepository.existsByManagerId(8L)).willReturn(false);
+
+            // when
+            boolean result = departmentService.isManager(8L);
+
+            // then
+            assertThat(result).isFalse();
+        }
+    }
+
     // ---- 픽스처 ----
     // 엔티티 id 는 DB 가 만들기 때문에 mock 테스트에서는 직접 넣어 준다.
 
