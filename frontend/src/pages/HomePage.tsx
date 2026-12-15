@@ -1,15 +1,46 @@
+import { Link } from 'react-router'
+import Card from '../components/Card'
+import PageHeader from '../components/PageHeader'
+import { NAV_ITEMS } from '../navigation'
 import { useAuthStore } from '../store/useAuthStore'
+import './HomePage.css'
+
+const ROLE_LABEL = { USER: '직원', ADMIN: '관리자' } as const
 
 export default function HomePage() {
-  const logout = useAuthStore((state) => state.logout)
+  const myInfo = useAuthStore((state) => state.myInfo)
+
+  const summary = [
+    { label: '올해 연차', value: myInfo ? `${myInfo.annualLeave}일` : '-' },
+    { label: '소속 부서', value: myInfo?.departmentName ?? '-' },
+    { label: '권한', value: myInfo ? ROLE_LABEL[myInfo.role] : '-' },
+  ]
 
   return (
-    <main className="page-placeholder">
-      <h1>OfficeMate</h1>
-      <p>로그인한 사용자만 보는 화면입니다.</p>
-      <button type="button" onClick={logout}>
-        로그아웃
-      </button>
-    </main>
+    <>
+      <PageHeader
+        title={myInfo ? `${myInfo.name} 님, 안녕하세요` : '홈'}
+        description="오늘 필요한 업무로 바로 이동하세요."
+      />
+
+      <div className="home-page__summary">
+        {summary.map((item) => (
+          <Card key={item.label}>
+            <p className="home-page__summary-label">{item.label}</p>
+            <p className="home-page__summary-value">{item.value}</p>
+          </Card>
+        ))}
+      </div>
+
+      <h2 className="home-page__section-title">바로가기</h2>
+      <div className="home-page__shortcuts">
+        {NAV_ITEMS.filter((item) => item.path !== '/').map((item) => (
+          <Link key={item.path} to={item.path} className="home-page__shortcut">
+            <span className="home-page__shortcut-title">{item.label}</span>
+            <span className="home-page__shortcut-description">{item.description}</span>
+          </Link>
+        ))}
+      </div>
+    </>
   )
 }
