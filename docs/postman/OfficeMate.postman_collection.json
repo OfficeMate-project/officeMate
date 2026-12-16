@@ -38,6 +38,9 @@
                   "language": "json"
                 }
               }
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         },
@@ -71,6 +74,9 @@
                   "language": "json"
                 }
               }
+            },
+            "auth": {
+              "type": "noauth"
             }
           },
           "event": [
@@ -82,6 +88,56 @@
                   "// 받은 토큰을 accessToken 변수에 저장해서 다음 요청의 Authorization 헤더에 쓴다.",
                   "if (pm.response.code === 200) {",
                   "  pm.collectionVariables.set(\"accessToken\", pm.response.json().accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "로그인 (관리자)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "관리자 계정으로 로그인합니다. 받은 토큰은 adminAccessToken 변수에 저장되고, 이름에 (관리자)가 붙은 요청이 이 토큰을 씁니다.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@officemate.com\",\n  \"password\": \"password1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 관리자 토큰은 adminAccessToken 변수에 저장해서 (관리자) 요청에 쓴다.",
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set(\"adminAccessToken\", pm.response.json().accessToken);",
                   "}"
                 ]
               }
@@ -118,6 +174,9 @@
                   "language": "json"
                 }
               }
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         },
@@ -151,6 +210,9 @@
                   "language": "json"
                 }
               }
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         },
@@ -184,6 +246,9 @@
                   "language": "json"
                 }
               }
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         }
@@ -221,6 +286,16 @@
                   "language": "json"
                 }
               }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         },
@@ -291,6 +366,16 @@
                   "language": "json"
                 }
               }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         },
@@ -310,7 +395,17 @@
                 "5"
               ]
             },
-            "description": ""
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
           }
         },
         {
@@ -329,7 +424,17 @@
                 "3"
               ]
             },
-            "description": ""
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
           }
         },
         {
@@ -363,6 +468,16 @@
                   "language": "json"
                 }
               }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         },
@@ -383,7 +498,17 @@
                 "manager"
               ]
             },
-            "description": ""
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
           }
         },
         {
@@ -473,6 +598,16 @@
                   "language": "json"
                 }
               }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
             }
           },
           "event": [
@@ -1554,7 +1689,17 @@
                 }
               ]
             },
-            "description": ""
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
           }
         },
         {
@@ -1580,7 +1725,17 @@
                 "{{adminCancelId}}"
               ]
             },
-            "description": ""
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
           }
         }
       ]
@@ -1692,7 +1847,17 @@
                 "{{noticeId}}"
               ]
             },
-            "description": "위에서 등록한 공지를 지웁니다. 지우면 blockedDate 가 다시 예약 가능해지므로, 회의실 불가 확인을 하려면 등록을 다시 보내세요."
+            "description": "위에서 등록한 공지를 지웁니다. 지우면 blockedDate 가 다시 예약 가능해지므로, 회의실 불가 확인을 하려면 등록을 다시 보내세요.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
           }
         }
       ]
@@ -1762,6 +1927,20 @@
     {
       "key": "accessToken",
       "value": ""
+    },
+    {
+      "key": "adminAccessToken",
+      "value": ""
     }
-  ]
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  }
 }

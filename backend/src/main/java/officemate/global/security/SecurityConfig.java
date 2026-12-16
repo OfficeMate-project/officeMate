@@ -1,7 +1,11 @@
 package officemate.global.security;
 
+import lombok.RequiredArgsConstructor;
+import officemate.global.security.jwt.JwtAuthenticationFilter;
+import officemate.global.security.jwt.JwtService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -9,11 +13,25 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+/**
+ * 보안 설정
+ *
+ *   공개      : POST /api/auth/signup, POST /api/auth/login
+ *   관리자    : /api/admin/** (ROLE_ADMIN)
+ *   그 밖     : 로그인 필요 (Authorization: Bearer <토큰>)
+ *
+ * 메서드 단위 권한은 컨트롤러에 @PreAuthorize("hasRole('ADMIN')") 처럼 붙인다.
+ */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
+@RequiredArgsConstructor
 public class SecurityConfig {
+
+    private final JwtService jwtService;
+    private final SecurityErrorHandler securityErrorHandler;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -28,9 +46,16 @@ public class SecurityConfig {
                 .formLogin(form -> form.disable())
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                // TODO(인증): JWT 필터가 완성되면 "/api/**"를 authenticated()로 바꾼다.
-                // 지금은 다른 팀원의 API 개발을 막지 않도록 모든 요청을 허용한다.
-                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()   // 브라우저 CORS 사전 요청
+                        .requestMatchers("/error").permitAll()
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .anyRequest().authenticated())
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(securityErrorHandler)
+                        .accessDeniedHandler(securityErrorHandler))
+                .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
 }

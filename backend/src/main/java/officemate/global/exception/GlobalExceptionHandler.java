@@ -5,6 +5,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import officemate.global.security.SecurityErrorCode;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -58,6 +60,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ErrorResponse> handleMethodNotSupported(HttpRequestMethodNotSupportedException e) {
         return toResponse(CommonErrorCode.METHOD_NOT_ALLOWED);
+    }
+
+    // @PreAuthorize 에 막힌 경우. 이 처리가 없으면 아래 Exception 처리로 가서 500 이 된다.
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException e) {
+        return toResponse(SecurityErrorCode.FORBIDDEN);
     }
 
     // 그 밖의 예상하지 못한 예외. 내부 내용은 응답에 노출하지 않고 로그로만 남긴다.
