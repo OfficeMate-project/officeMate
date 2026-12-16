@@ -1,6 +1,7 @@
 package officemate.reservation.service;
 
 import officemate.global.exception.BusinessException;
+import officemate.notice.service.NoticeService;
 import officemate.reservation.dto.MeetingRoomResponse;
 import officemate.reservation.dto.ReservationCreateRequest;
 import officemate.reservation.dto.ReservationResponse;
@@ -47,6 +48,9 @@ class ReservationServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private NoticeService noticeService;
 
     @InjectMocks
     private ReservationService reservationService;
@@ -128,6 +132,20 @@ class ReservationServiceTest {
         void reservePast() {
             assertReserveFails(request(MeetingRoom.A, PAST, 14, 0, 15, 0, 2),
                     ReservationErrorCode.PAST_RESERVATION_TIME);
+        }
+
+        @Test
+        @DisplayName("회의실 불가 공지가 있는 날은 RESERVATION_BLOCKED_BY_NOTICE (예: 12/23 전사 야유회)")
+        void reserveBlockedByNotice() {
+            given(userRepository.findById(8L)).willReturn(Optional.of(createUser(8L, "정민재", Role.USER)));
+            given(noticeService.isReservationBlocked(FUTURE)).willReturn(true);
+
+            assertThatThrownBy(() -> reservationService.reserve(8L,
+                    request(MeetingRoom.A, FUTURE, 14, 0, 15, 0, 2)))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ReservationErrorCode.RESERVATION_BLOCKED_BY_NOTICE);
+            verify(reservationRepository, never()).save(any());
         }
 
         @Test
@@ -273,6 +291,18 @@ class ReservationServiceTest {
                     FUTURE, LocalTime.of(14, 0), LocalTime.of(15, 0), 5);
 
             assertThat(result).extracting(MeetingRoomResponse::code).containsExactly(MeetingRoom.C);
+        }
+
+        @Test
+        @DisplayName("회의실 불가 공지가 있는 날은 빈 회의실이 없다")
+        void findAvailableBlockedByNotice() {
+            given(noticeService.isReservationBlocked(FUTURE)).willReturn(true);
+
+            List<MeetingRoomResponse> result = reservationService.findAvailableRooms(
+                    FUTURE, LocalTime.of(10, 0), LocalTime.of(11, 0), 2);
+
+            assertThat(result).isEmpty();
+            verify(reservationRepository, never()).findBookedRooms(any(), any(), any(), any());
         }
 
         @Test

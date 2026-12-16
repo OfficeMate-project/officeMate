@@ -3,6 +3,7 @@ package officemate.reservation.service;
 import lombok.RequiredArgsConstructor;
 import officemate.global.exception.BusinessException;
 import officemate.global.exception.CommonErrorCode;
+import officemate.notice.service.NoticeService;
 import officemate.reservation.dto.MeetingRoomResponse;
 import officemate.reservation.dto.ReservationCreateRequest;
 import officemate.reservation.dto.ReservationResponse;
@@ -38,6 +39,7 @@ public class ReservationService {
 
     private final ReservationRepository reservationRepository;
     private final UserRepository userRepository;
+    private final NoticeService noticeService;
 
     // 회의실 목록 (enum 값)
     public List<MeetingRoomResponse> getMeetingRooms() {
@@ -152,11 +154,9 @@ public class ReservationService {
         }
     }
 
-    // 회의실 불가 공지가 있는 날인지.
-    // TODO(Notice): 2번 NoticeService 가 올라오면 아래로 바꾼다. (docs/03_조직직원_기능명세.md)
-    //   return noticeService.isReservationBlocked(date);
+    // 회의실 불가 공지가 있는 날인지. 다른 영역이라 Repository 가 아니라 NoticeService 로 확인한다.
     private boolean isBlockedByNotice(LocalDate date) {
-        return false;
+        return noticeService.isReservationBlocked(date);
     }
 
     private void cancelReservation(Reservation reservation) {
