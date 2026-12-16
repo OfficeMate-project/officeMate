@@ -42,6 +42,86 @@
           }
         },
         {
+          "name": "로그인 (샘플 직원)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "초기 데이터 직원으로 로그인합니다. 성공 200, 응답 { accessToken }. 받은 토큰은 accessToken 변수에 저장됩니다.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"kim.younghee@officemate.com\",\n  \"password\": \"password1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 받은 토큰을 accessToken 변수에 저장해서 다음 요청의 Authorization 헤더에 쓴다.",
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set(\"accessToken\", pm.response.json().accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "로그인 - 비밀번호 틀림 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "401 INVALID_CREDENTIALS. 없는 이메일이어도 같은 응답이 나옵니다.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"kim.younghee@officemate.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "회원가입 - 이메일 중복 409",
           "request": {
             "method": "POST",
@@ -1677,6 +1757,10 @@
     },
     {
       "key": "rejectLeaveId",
+      "value": ""
+    },
+    {
+      "key": "accessToken",
       "value": ""
     }
   ]

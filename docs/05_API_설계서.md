@@ -55,6 +55,7 @@
 | 영역 | 메서드 | 경로 | 설명 | 권한 |
 |---|---|---|---|---|
 | 1. 인증 | POST | `/api/auth/signup` | 회원가입 (권한 `USER`, 연차 15일, 부서 없음) | 공개 |
+| | POST | `/api/auth/login` | 로그인 → `{ accessToken }` (JWT, 1시간) | 공개 |
 | 2. 부서 | POST | `/api/departments` | 부서 생성 | 관리자 |
 | | GET | `/api/departments` | 부서 목록 (부서장 포함, 이름순) | 로그인 |
 | | GET | `/api/departments/{id}` | 부서 상세 | 로그인 |
@@ -91,8 +92,7 @@
 
 | 영역 | 메서드 | 경로 | 설명 | 비고 |
 |---|---|---|---|---|
-| 1. 인증 | POST | `/api/auth/login` | 로그인 → `{ accessToken }` | 프런트 `api/auth.ts`가 이 형식을 기대 |
-| | GET | `/api/users/me` | 내 정보 (`id, email, name, phone, role, annualLeave, departmentName`) | 프런트 `api/auth.ts`가 이 형식을 기대 |
+| 1. 인증 | GET | `/api/users/me` | 내 정보 (`id, email, name, phone, role, annualLeave, departmentName`) | 프런트 `api/auth.ts`가 이 형식을 기대 |
 | 5. 규정 | | | 규정 문서 업로드·삭제, 검색 테스트 | 목록만 머지됨 |
 
 ## 3. 영역별 상세
@@ -117,10 +117,30 @@
 ```
 - 가입한 직원은 권한 `USER`, 연차 15일, 부서 없음으로 만들어집니다. 부서 배정은 관리자가 합니다.
 
+#### 로그인 `POST /api/auth/login`
+요청
+```json
+{ "email": "new@officemate.com", "password": "password1234" }
+```
+| 필드 | 타입 | 필수 | 규칙 |
+|---|---|---|---|
+| `email` | String | O | 이메일 형식 |
+| `password` | String | O | |
+
+응답 200 `LoginResponse`
+```json
+{ "accessToken": "eyJhbGciOiJIUzI1NiJ9..." }
+```
+- 토큰은 HS256 JWT입니다. 내용은 `sub`(직원 id), `role`(`USER`/`ADMIN`), `exp`(만료, 기본 1시간)입니다.
+- 이후 요청에는 `Authorization: Bearer <accessToken>` 헤더를 붙입니다. (JWT 필터가 머지되기 전까지는 기존 `X-User-Id` 헤더를 그대로 씁니다)
+- 이메일이 없을 때와 비밀번호가 틀릴 때 같은 401 `INVALID_CREDENTIALS`를 돌려줍니다. 어떤 이메일이 가입됐는지 알 수 없게 하려는 것입니다.
+- 서버 설정: `backend/.env`에 `JWT_SECRET`(32자 이상)을 넣습니다. 비워 두면 서버를 켤 때마다 임시 키를 써서, 재시작하면 다시 로그인해야 합니다.
+
 #### 1번 에러 코드
 | 코드 | 상태 | 내용 |
 |---|---|---|
 | `DUPLICATE_EMAIL` | 409 | 이미 사용 중인 이메일 |
+| `INVALID_CREDENTIALS` | 401 | 이메일 또는 비밀번호가 올바르지 않음 |
 
 ### 2. 조직·직원 (담당: 이병규)
 
