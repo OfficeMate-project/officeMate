@@ -54,6 +54,7 @@
 
 | 영역 | 메서드 | 경로 | 설명 | 권한 |
 |---|---|---|---|---|
+| 1. 인증 | POST | `/api/auth/signup` | 회원가입 (권한 `USER`, 연차 15일, 부서 없음) | 공개 |
 | 2. 부서 | POST | `/api/departments` | 부서 생성 | 관리자 |
 | | GET | `/api/departments` | 부서 목록 (부서장 포함, 이름순) | 로그인 |
 | | GET | `/api/departments/{id}` | 부서 상세 | 로그인 |
@@ -95,6 +96,31 @@
 | 5. 규정 | | | 규정 문서 업로드·삭제, 검색 테스트 | 목록만 머지됨 |
 
 ## 3. 영역별 상세
+
+### 1. 인증 (담당: 최인하)
+
+#### 회원가입 `POST /api/auth/signup`
+요청
+```json
+{ "email": "new@officemate.com", "password": "password1234", "name": "신입", "phone": "010-1234-5678" }
+```
+| 필드 | 타입 | 필수 | 규칙 |
+|---|---|---|---|
+| `email` | String | O | 이메일 형식, 100자 이하, 중복 불가 |
+| `password` | String | O | 8자 이상 50자 이하. BCrypt로 암호화해 저장 |
+| `name` | String | O | 30자 이하 |
+| `phone` | String | | 20자 이하 |
+
+응답 201 `SignupResponse`, `Location: /api/users/{id}`
+```json
+{ "id": 12, "email": "new@officemate.com", "name": "신입" }
+```
+- 가입한 직원은 권한 `USER`, 연차 15일, 부서 없음으로 만들어집니다. 부서 배정은 관리자가 합니다.
+
+#### 1번 에러 코드
+| 코드 | 상태 | 내용 |
+|---|---|---|
+| `DUPLICATE_EMAIL` | 409 | 이미 사용 중인 이메일 |
 
 ### 2. 조직·직원 (담당: 이병규)
 
