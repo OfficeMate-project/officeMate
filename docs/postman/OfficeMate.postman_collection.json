@@ -1,0 +1,823 @@
+{
+  "info": {
+    "name": "OfficeMate",
+    "description": "OfficeMate 팀 전체 API (4번 정리). 각 영역 API가 추가되면 폴더를 늘립니다.\n\n변수: baseUrl, userId(일반 직원, 기본 8 정민재), adminId(관리자, 기본 1), date(예약 날짜, 미래 날짜로 바꿔서 사용), blockedDate(회의실 불가 공지 날짜, 기본 12/23 전사 야유회).\nSecurity 전까지 로그인 사용자는 X-User-Id 헤더로 보냅니다.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "2. 조직·직원 - 부서",
+      "item": [
+        {
+          "name": "부서 생성 (관리자)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/departments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "departments"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"기획팀\",\n  \"phone\": \"02-100-6000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "부서 목록",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/departments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "departments"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "부서 상세",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/departments/3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "departments",
+                "3"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "부서 수정 (관리자)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/departments/3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "departments",
+                "3"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"개발팀\",\n  \"phone\": \"02-100-3001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "부서 삭제 (관리자) - 디자인팀 성공",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/departments/5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "departments",
+                "5"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "부서 삭제 (관리자) - 개발팀 409",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/departments/3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "departments",
+                "3"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "부서장 지정 (관리자)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/departments/4/manager",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "departments",
+                "4",
+                "manager"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": 9\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "부서장 해제 (관리자)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/departments/4/manager",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "departments",
+                "4",
+                "manager"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "부서별 직원 목록",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/departments/3/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "departments",
+                "3",
+                "users"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. 조직·직원 - 직원",
+      "item": [
+        {
+          "name": "직원 검색",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees?name=길동&departmentId=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "길동"
+                },
+                {
+                  "key": "departmentId",
+                  "value": "3"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. 조직·직원 - 공지",
+      "item": [
+        {
+          "name": "공지 등록 (관리자) - 회의실·휴가 불가",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notices"
+              ]
+            },
+            "description": "시연 시나리오 1번. 이 날짜는 휴가 신청과 회의실 예약이 막힙니다.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"noticeDate\": \"{{blockedDate}}\",\n  \"title\": \"전사 야유회\",\n  \"content\": \"전 직원 참석. 휴가와 회의실 예약이 막힙니다.\",\n  \"blockLeave\": true,\n  \"blockReservation\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "공지 목록 (전체)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/notices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notices"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "공지 목록 (날짜별)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/notices?date={{blockedDate}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notices"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{blockedDate}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "공지 삭제 (관리자)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/notices/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notices",
+                "1"
+              ]
+            },
+            "description": "id는 공지 목록에서 확인해서 바꿔 주세요."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. 회의실 - 회의실",
+      "item": [
+        {
+          "name": "회의실 목록",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/meeting-rooms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "meeting-rooms"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "빈 회의실 검색",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/meeting-rooms/available?date={{date}}&startTime=14:00&endTime=15:00&attendees=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "meeting-rooms",
+                "available"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                },
+                {
+                  "key": "startTime",
+                  "value": "14:00"
+                },
+                {
+                  "key": "endTime",
+                  "value": "15:00"
+                },
+                {
+                  "key": "attendees",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "빈 회의실 검색 - 회의실 불가일은 빈 목록",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}",
+                "description": "임시 로그인 사용자 (Security 전까지)"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/meeting-rooms/available?date={{blockedDate}}&startTime=10:00&endTime=11:00&attendees=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "meeting-rooms",
+                "available"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{blockedDate}}"
+                },
+                {
+                  "key": "startTime",
+                  "value": "10:00"
+                },
+                {
+                  "key": "endTime",
+                  "value": "11:00"
+                },
+                {
+                  "key": "attendees",
+                  "value": "2"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. 회의실 - 예약",
+      "item": [
+        {
+          "name": "예약 (바로 확정)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}",
+                "description": "임시 로그인 사용자 (Security 전까지)"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"meetingRoom\": \"A\",\n  \"date\": \"{{date}}\",\n  \"startTime\": \"14:00\",\n  \"endTime\": \"15:00\",\n  \"attendees\": 4,\n  \"reason\": \"주간 회의\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "예약 - 시간 겹침 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}",
+                "description": "임시 로그인 사용자 (Security 전까지)"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"meetingRoom\": \"A\",\n  \"date\": \"{{date}}\",\n  \"startTime\": \"14:30\",\n  \"endTime\": \"15:30\",\n  \"attendees\": 2,\n  \"reason\": \"주간 회의\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "예약 - 정원 초과 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}",
+                "description": "임시 로그인 사용자 (Security 전까지)"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"meetingRoom\": \"A\",\n  \"date\": \"{{date}}\",\n  \"startTime\": \"10:00\",\n  \"endTime\": \"11:00\",\n  \"attendees\": 5,\n  \"reason\": \"주간 회의\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "예약 - 운영 시간 밖 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}",
+                "description": "임시 로그인 사용자 (Security 전까지)"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"meetingRoom\": \"B\",\n  \"date\": \"{{date}}\",\n  \"startTime\": \"17:00\",\n  \"endTime\": \"18:30\",\n  \"attendees\": 2,\n  \"reason\": \"주간 회의\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "예약 - 2시간 초과 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}",
+                "description": "임시 로그인 사용자 (Security 전까지)"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"meetingRoom\": \"B\",\n  \"date\": \"{{date}}\",\n  \"startTime\": \"10:00\",\n  \"endTime\": \"12:30\",\n  \"attendees\": 2,\n  \"reason\": \"주간 회의\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "예약 - 회의실 불가 공지 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}",
+                "description": "임시 로그인 사용자 (Security 전까지)"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            },
+            "description": "먼저 '공지 등록 (관리자) - 회의실·휴가 불가'를 보내 두세요. 409 RESERVATION_BLOCKED_BY_NOTICE",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"meetingRoom\": \"A\",\n  \"date\": \"{{blockedDate}}\",\n  \"startTime\": \"10:00\",\n  \"endTime\": \"11:00\",\n  \"attendees\": 2,\n  \"reason\": \"주간 회의\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "내 예약 목록",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}",
+                "description": "임시 로그인 사용자 (Security 전까지)"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "me"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "내 예약 취소",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}",
+                "description": "임시 로그인 사용자 (Security 전까지)"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "1"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. 회의실 - 관리자",
+      "item": [
+        {
+          "name": "전체 예약 목록 (관리자)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{adminId}}",
+                "description": "임시 로그인 사용자 (Security 전까지)"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/reservations?date={{date}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "reservations"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "예약 취소 (관리자)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{adminId}}",
+                "description": "임시 로그인 사용자 (Security 전까지)"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/reservations/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "reservations",
+                "1"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "userId",
+      "value": "8"
+    },
+    {
+      "key": "adminId",
+      "value": "1"
+    },
+    {
+      "key": "date",
+      "value": "2026-12-22"
+    },
+    {
+      "key": "blockedDate",
+      "value": "2026-12-23"
+    }
+  ]
+}
