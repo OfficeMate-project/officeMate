@@ -6,6 +6,110 @@
   },
   "item": [
     {
+      "name": "1. 인증",
+      "item": [
+        {
+          "name": "회원가입",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/signup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "signup"
+              ]
+            },
+            "description": "이메일에 {{$timestamp}} 를 붙여 여러 번 보내도 중복되지 않게 했습니다. 응답 201, Location 헤더에 /api/users/{id}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"new{{$timestamp}}@officemate.com\",\n  \"password\": \"password1234\",\n  \"name\": \"신입\",\n  \"phone\": \"010-1234-5678\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "회원가입 - 이메일 중복 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/signup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "signup"
+              ]
+            },
+            "description": "초기 데이터의 관리자 이메일로 가입하면 DUPLICATE_EMAIL.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@officemate.com\",\n  \"password\": \"password1234\",\n  \"name\": \"중복\",\n  \"phone\": \"010-0000-0000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "회원가입 - 입력값 오류 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/signup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "signup"
+              ]
+            },
+            "description": "이메일 형식 오류, 비밀번호 8자 미만, 이름 누락. INVALID_INPUT 과 필드별 errors.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"not-an-email\",\n  \"password\": \"123\",\n  \"name\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "2. 조직·직원 - 부서",
       "item": [
         {
