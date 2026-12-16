@@ -57,7 +57,9 @@ erDiagram
 
     REGULATION_DOCUMENT {
         bigint id PK
-        string 나머지 "5번 이다영 작성 (벡터DB 메타데이터, MariaDB 관계 없음)"
+        varchar file_name "올린 파일 이름"
+        varchar category "분류 enum (HR, ORGANIZATION, LEAVE, MEETING_ROOM, SECURITY_IT, WELFARE)"
+        datetime uploaded_at "올린 시각 (저장할 때 자동 입력)"
     }
 ```
 
