@@ -10,6 +10,7 @@ import officemate.notice.entity.Notice;
 import officemate.notice.repository.NoticeRepository;
 import officemate.user.repository.UserRepository;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,14 +39,13 @@ import java.time.LocalDate;
 @RequiredArgsConstructor
 public class DataInitializer implements CommandLineRunner {
 
-    // TODO(Security): 1번 Security 가 머지되면 PasswordEncoder 를 주입받아
-    //   passwordEncoder.encode(SAMPLE_PASSWORD) 로 저장하도록 바꿔 주세요.
-    //   지금은 암호화되지 않은 값이라 이 계정들로 로그인할 수 없습니다.
+    // 모든 샘플 계정의 비밀번호. 저장할 때 BCrypt 로 암호화한다.
     private static final String SAMPLE_PASSWORD = "password1234";
 
     private final DepartmentRepository departmentRepository;
     private final UserRepository userRepository;
     private final NoticeRepository noticeRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     @Transactional
@@ -108,7 +108,7 @@ public class DataInitializer implements CommandLineRunner {
     private User saveUser(String email, String name, String phone, Role role, Department department) {
         return userRepository.save(User.builder()
                 .email(email)
-                .password(SAMPLE_PASSWORD)
+                .password(passwordEncoder.encode(SAMPLE_PASSWORD))
                 .name(name)
                 .phone(phone)
                 .role(role)

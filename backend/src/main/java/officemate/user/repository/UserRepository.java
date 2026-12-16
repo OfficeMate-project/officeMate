@@ -6,10 +6,20 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 // 1번(인증) 담당과 함께 쓰는 Repository.
-// 아래 메서드는 2번(조직·직원) 영역에서 사용한다.
 public interface UserRepository extends JpaRepository<User, Long> {
+
+    // ===== 1번(인증) =====
+
+    // 회원가입: 이메일 중복 검사
+    boolean existsByEmail(String email);
+
+    // 로그인: 이메일로 사용자 찾기 (없을 수 있어서 Optional)
+    Optional<User> findByEmail(String email);
+
+    // ===== 2번(조직·직원) =====
 
     // 핵심 규칙: 직원이 있는 부서는 삭제 금지
     boolean existsByDepartmentId(Long departmentId);
