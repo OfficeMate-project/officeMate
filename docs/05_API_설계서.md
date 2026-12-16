@@ -11,8 +11,9 @@
 | 기본 주소 | 로컬 `http://localhost:8080`, 모든 API는 `/api`로 시작 |
 | 형식 | 요청·응답 모두 JSON (`Content-Type: application/json`) |
 | 날짜·시간 | 날짜 `yyyy-MM-dd` (예: `2026-12-22`), 시간 `HH:mm` (예: `14:00`). 응답의 시간은 `14:00:00`으로 올 수 있음 |
-| 로그인 사용자 | **임시:** Security 전까지 회의실 API는 `X-User-Id` 헤더로 사용자 id를 받습니다. 1번 인증이 머지되면 `Authorization: Bearer <토큰>`으로 바뀝니다. 지금은 헤더를 빼면 500이 납니다 |
-| 권한 표기 | 공개 = 로그인 없이, 로그인 = 로그인 사용자, 관리자 = `ADMIN`만, 본인 = 그 데이터를 만든 사람만 |
+| 로그인 사용자 | **임시:** Security 전까지 휴가·회의실 API는 `X-User-Id` 헤더로 사용자 id를 받습니다. 1번 인증이 머지되면 `Authorization: Bearer <토큰>`으로 바뀝니다. 지금은 헤더를 빼면 500이 납니다 |
+| 권한 표기 | 공개 = 로그인 없이, 로그인 = 로그인 사용자, 관리자 = `ADMIN`만, 부서장 = 그 부서의 부서장만, 본인 = 그 데이터를 만든 사람만 |
+| 실행 조건 | 휴가 API는 서버를 `local-leave-test` 프로필로 켜야 열립니다 (예: `.\gradlew.bat bootRun --args='--spring.profiles.active=local-leave-test'`). 챗봇은 `backend/.env`에 `OPENAI_API_KEY`가 있어야 답합니다 |
 
 ### 상태 코드
 | 코드 | 쓰는 경우 |
@@ -21,7 +22,7 @@
 | 201 Created | 생성 성공. `Location` 헤더에 새 자원 주소 |
 | 204 No Content | 삭제·취소 성공 (본문 없음) |
 | 400 Bad Request | 입력값 검증 실패, 규칙 위반 (예: 운영 시간 밖) |
-| 403 Forbidden | 권한 없음 (관리자 전용, 남의 예약) |
+| 403 Forbidden | 권한 없음 (관리자 전용, 부서장 전용, 남의 예약·휴가) |
 | 404 Not Found | 대상이 없음 |
 | 409 Conflict | 현재 상태와 충돌 (중복, 시간 겹침, 이미 취소됨) |
 
@@ -65,6 +66,13 @@
 | 2. 공지 | POST | `/api/notices` | 공지 등록 (휴가 불가·회의실 불가 표시) | 관리자 |
 | | GET | `/api/notices?date=` | 공지 목록 (date가 있으면 그날 공지만) | 로그인 |
 | | DELETE | `/api/notices/{id}` | 공지 삭제 | 관리자 |
+| 3. 휴가 | POST | `/api/leaves` | 휴가 신청 (연차·반차, 부서장 승인 대기) | 로그인 |
+| | GET | `/api/leaves/me?page=&size=` | 내 휴가 신청 목록 (페이지) | 로그인 |
+| | GET | `/api/leaves/balance` | 잔여 연차 | 로그인 |
+| | PATCH | `/api/leaves/{id}/cancel` | 휴가 신청 취소 (승인 대기일 때만) | 본인 |
+| | GET | `/api/leaves/pending?page=&size=` | 승인 대기 목록 | 부서장 |
+| | PATCH | `/api/leaves/{id}/approve` | 휴가 승인 | 부서장 |
+| | PATCH | `/api/leaves/{id}/reject` | 휴가 반려 | 부서장 |
 | 4. 회의실 | GET | `/api/meeting-rooms` | 회의실 목록 (A·B·C실, 정원) | 로그인 |
 | | GET | `/api/meeting-rooms/status?date=` | 날짜별 회의실 현황 | 로그인 |
 | | GET | `/api/meeting-rooms/available?date=&startTime=&endTime=&attendees=` | 빈 회의실 검색 | 로그인 |
@@ -74,6 +82,8 @@
 | | DELETE | `/api/reservations/{id}` | 내 예약 취소 | 본인 |
 | 4. 관리자 | GET | `/api/admin/reservations?date=` | 전체 예약 목록 (date 없으면 전체) | 관리자 |
 | | DELETE | `/api/admin/reservations/{id}` | 예약 취소 | 관리자 |
+| 5. 규정 | GET | `/api/regulations` | 규정 문서 목록 (최근에 올린 순) | 로그인 |
+| 6. 챗봇 | GET | `/api/chat/ask?conversationId=&question=` | 챗봇 질문 (같은 대화 id면 앞 대화를 기억) | 로그인 |
 
 ### 아직 머지 안 된 API (예정)
 머지되면 아래 형식에 맞춰 3장에 옮깁니다.
@@ -82,9 +92,7 @@
 |---|---|---|---|---|
 | 1. 인증 | POST | `/api/auth/login` | 로그인 → `{ accessToken }` | 프런트 `api/auth.ts`가 이 형식을 기대 |
 | | GET | `/api/users/me` | 내 정보 (`id, email, name, phone, role, annualLeave, departmentName`) | 프런트 `api/auth.ts`가 이 형식을 기대 |
-| 3. 휴가 | | | 휴가 신청, 내 신청 내역, 잔여 연차, 승인·반려 | |
-| 5. 규정 | | | 규정 문서 업로드·목록·삭제, 검색 테스트 | |
-| 6. 챗봇 | | | 챗봇 질문 | |
+| 5. 규정 | | | 규정 문서 업로드·삭제, 검색 테스트 | 목록만 머지됨 |
 
 ## 3. 영역별 상세
 
@@ -138,6 +146,65 @@
 | `MANAGER_NOT_IN_DEPARTMENT` | 400 | 부서장은 그 부서 소속이어야 함 |
 | `NOTICE_NOT_FOUND` | 404 | 공지를 찾을 수 없음 |
 | `PAST_NOTICE_DATE` | 400 | 지난 날짜에는 공지 등록 불가 |
+
+### 3. 휴가 (담당: 이가현)
+
+#### 휴가 규칙
+1. 연차(`ANNUAL`)는 시작일과 종료일을 포함해 하루 단위로 셉니다. 반차(`HALF_DAY`)는 하루만, 0.5일입니다.
+2. 지난 날짜는 신청할 수 없고, 종료일이 시작일보다 빠르면 안 됩니다.
+3. 휴가 불가 공지(`blockLeave: true`)가 있는 날이 포함되면 신청할 수 없습니다.
+4. 기존 휴가와 기간이 겹치면 안 됩니다.
+5. 잔여 연차보다 많이 신청할 수 없습니다. 승인할 때도 다시 확인합니다.
+6. 소속 부서에 부서장이 있어야 신청할 수 있고, 같은 부서의 부서장만 승인·반려합니다.
+7. 승인 대기(`PENDING`)일 때만 본인이 취소할 수 있습니다.
+
+상태: `PENDING`(승인 대기) → `APPROVED`(승인) / `REJECTED`(반려) / `CANCELLED`(취소)
+
+#### 휴가 신청 `POST /api/leaves`
+요청
+```json
+{ "leaveType": "ANNUAL", "startDate": "2026-12-28", "endDate": "2026-12-29", "reason": "개인 사유" }
+```
+| 필드 | 타입 | 필수 | 규칙 |
+|---|---|---|---|
+| `leaveType` | `ANNUAL`·`HALF_DAY` | O | |
+| `startDate`, `endDate` | 날짜 | O | 오늘 이후 |
+| `reason` | String | O | 500자 이하 |
+
+응답 201 `LeaveResponse`
+```json
+{
+  "id": 1, "userId": 8, "userName": "정민재", "leaveType": "ANNUAL",
+  "startDate": "2026-12-28", "endDate": "2026-12-29", "days": 2, "reason": "개인 사유",
+  "status": "PENDING", "createdAt": "2026-12-16T15:00:00"
+}
+```
+
+#### 내 신청 목록 `GET /api/leaves/me`, 승인 대기 목록 `GET /api/leaves/pending`
+페이지 응답입니다. `page`(0부터), `size`(기본 10)를 쿼리로 보냅니다. 최근 신청 순이고, 목록은 응답의 `content`에 `LeaveResponse[]`로 들어 있습니다.
+
+#### 취소·승인·반려 `PATCH /api/leaves/{id}/cancel`, `/approve`, `/reject`
+본문 없이 보냅니다. 응답 200 `LeaveResponse` (바뀐 `status`)
+
+#### 잔여 연차 `GET /api/leaves/balance`
+응답 200
+```json
+{ "totalDays": 15, "usedDays": 2, "remainingDays": 13 }
+```
+
+#### 3번 에러 코드
+| 코드 | 상태 | 내용 |
+|---|---|---|
+| `LEAVE_NOT_FOUND` | 404 | 휴가 신청 내역이 없음 |
+| `INVALID_LEAVE_DATE` | 400 | 지난 날짜이거나 종료일이 시작일보다 빠름 |
+| `INVALID_HALF_DAY` | 400 | 반차를 이틀 이상 신청 |
+| `INSUFFICIENT_LEAVE` | 400 | 잔여 연차 부족 |
+| `LEAVE_BLOCKED` | 400 | 휴가 불가일 포함 |
+| `NO_APPROVER` | 400 | 부서장이 없어 신청 불가 |
+| `NOT_MANAGER` | 403 | 승인·반려 권한 없음 |
+| `LEAVE_ACCESS_DENIED` | 403 | 남의 휴가 신청 변경 |
+| `LEAVE_OVERLAP` | 409 | 기간이 겹치는 휴가가 있음 |
+| `INVALID_LEAVE_STATUS` | 409 | 지금 상태에서는 변경 불가 (예: 이미 승인된 휴가 취소) |
 
 ### 4. 회의실 (담당: 김민진)
 
@@ -244,6 +311,25 @@
 | `RESERVATION_TIME_CONFLICT` | 409 | 같은 회의실 시간 겹침 |
 | `ALREADY_CANCELED` | 409 | 이미 취소된 예약 |
 
+### 5. 규정 문서 (담당: 이다영)
+
+#### 규정 문서 목록 `GET /api/regulations`
+응답 200 (최근에 올린 순)
+```json
+[{ "id": 1, "fileName": "회의실_이용_규정.txt", "category": "MEETING_ROOM", "categoryLabel": "회의실", "uploadedAt": "2026-12-16T15:00:00" }]
+```
+분류(`category`): `HR`(인사), `ORGANIZATION`(조직), `LEAVE`(휴가), `MEETING_ROOM`(회의실), `SECURITY_IT`(보안·IT), `WELFARE`(복리후생)
+
+### 6. AI 챗봇 (담당: 김유진)
+
+#### 챗봇 질문 `GET /api/chat/ask?conversationId=user-8&question=회의실은 몇 시까지 예약할 수 있어?`
+| 파라미터 | 필수 | 규칙 |
+|---|---|---|
+| `conversationId` | O | 대화 id. 같은 값으로 물으면 앞의 대화를 기억합니다 |
+| `question` | O | 300자 이하 |
+
+응답 200: JSON이 아니라 **답변 문자열**입니다. `backend/.env`에 `OPENAI_API_KEY`가 있어야 합니다.
+
 ## 4. 테스트용 초기 데이터
 
 앱을 켜면 `DataInitializer`가 넣는 데이터입니다. (`ddl-auto=create`라서 켤 때마다 새로 만들어집니다)
@@ -251,7 +337,10 @@
 | id | 이름 | 이메일 | 권한 |
 |---|---|---|---|
 | 1 | 관리자 | admin@officemate.com | ADMIN |
+| 6 | 홍길동 | hong.gildong@officemate.com | USER (개발팀 부서장) |
 | 8 | 정민재 | jung.minjae@officemate.com | USER (개발팀) |
 
 - 나머지 직원과 부서는 `global/runner/DataInitializer.java`를 보세요.
-- Postman 컬렉션의 변수 `userId`(8), `adminId`(1)가 이 두 명입니다.
+- Postman 컬렉션의 변수 `userId`(8), `managerId`(6), `adminId`(1)가 이 세 명입니다.
+- 12/24 "종무식 안내" 공지가 들어 있습니다 (휴가 불가, 회의실 예약은 가능).
+- `ddl-auto=update`라서 서버를 껐다 켜도 데이터가 남습니다.
