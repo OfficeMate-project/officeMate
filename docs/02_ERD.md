@@ -2,7 +2,7 @@
 
 > 작성: 이병규 (2번 조직·직원) / 상태: **초안 – 팀 합의 전**
 > `User`와 `Department`는 상세하게 적었고, 나머지 엔티티는 관계에 필요한 키와 팀 결정 사항만 적었습니다.
-> 12/15 밤 결정 반영: 엔티티 6개, 회의실은 enum, 챗봇 대화는 Spring AI `ChatMemory`, 휴가 불가일 추가, 휴가·예약에 사유 필드.
+> 12/15 밤 결정 반영: 엔티티 6개, 회의실은 enum, 챗봇 대화는 Spring AI `ChatMemory`, 공지(`NOTICE`) 추가, 휴가·예약에 사유 필드.
 > 각 담당자가 자기 엔티티의 컬럼을 PR로 채워 주세요.
 
 ## ERD
@@ -46,10 +46,13 @@ erDiagram
         string 나머지 "4번 김민진 작성"
     }
 
-    LEAVE_BLACKOUT {
+    NOTICE {
         bigint id PK
-        date blackout_date UK "휴가 불가일 (날짜당 1개)"
-        varchar reason "사유 (예: 분기 결산일)"
+        date notice_date "공지 날짜 (하루 단위)"
+        varchar title "제목 (예: 전사 야유회)"
+        varchar content "내용 (선택)"
+        boolean block_leave "휴가 불가"
+        boolean block_reservation "회의실 예약 불가"
     }
 
     REGULATION_DOCUMENT {
@@ -66,10 +69,11 @@ erDiagram
 | Department 1 : N User | `User.department_id` (`@ManyToOne`), `Department.users` (`@OneToMany(mappedBy)`) | 직원 목록, 삭제 검사에 사용 |
 | Department 1 : 1 User(부서장) | `Department.manager_id` (`@OneToOne`) | `User`와 `Department`가 서로를 참조하므로 `manager_id`는 nullable |
 
-### 휴가 불가일 (`LEAVE_BLACKOUT`)
+### 공지 (`NOTICE`)
 - 관리자가 등록하고 **전사에 적용**되므로 부서나 직원과 연관관계가 없습니다.
-- `blackout_date`에 unique 제약을 걸어 같은 날짜를 두 번 등록하지 못하게 합니다.
-- 3번 휴가는 신청 기간에 불가일이 있는지 이 테이블로 확인합니다. 테이블끼리 FK로 잇지 않고 Service 메서드로 연결합니다.
+- 하루 단위입니다. 여러 날 행사는 날짜마다 등록합니다. 하루에 공지가 여러 개 있을 수 있어 날짜에 unique 제약을 두지 않습니다.
+- `block_leave`, `block_reservation`으로 그날 휴가·회의실 예약을 막을지 표시합니다.
+- 3번 휴가와 4번 회의실은 이 테이블을 FK로 잇지 않고 `NoticeService` 메서드로 확인합니다.
 
 ### 엔티티가 아닌 것
 - **회의실:** `MeetingRoom` enum(이름, 정원 고정)입니다. `RESERVATION.meeting_room`에 enum 이름을 문자열로 저장합니다(`@Enumerated(STRING)`).
