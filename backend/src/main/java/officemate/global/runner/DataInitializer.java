@@ -6,10 +6,14 @@ import officemate.department.entity.Department;
 import officemate.user.entity.Role;
 import officemate.user.entity.User;
 import officemate.department.repository.DepartmentRepository;
+import officemate.notice.entity.Notice;
+import officemate.notice.repository.NoticeRepository;
 import officemate.user.repository.UserRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
 
 /**
  * 초기 데이터 Runner (2번 조직·직원 공통 작업)
@@ -26,6 +30,8 @@ import org.springframework.transaction.annotation.Transactional;
  *   - 디자인팀 : 직원 0명            → 직원 없는 부서 삭제 성공(204)
  *   - 신규입사자: 부서 없음            → 부서장 지정 실패(MANAGER_NOT_IN_DEPARTMENT)
  *   - 홍길동·고길동                    → 직원 이름 부분 검색 ("길동")
+ *   - 공지 12/24 종무식 안내 (휴가 불가) → 3번 휴가 불가 검사, 6번 챗봇 날짜별 공지 조회
+ *     (시연에서 관리자가 직접 등록하는 12/19, 12/23 과 겹치지 않는 날짜)
  */
 @Slf4j
 @Component
@@ -39,6 +45,7 @@ public class DataInitializer implements CommandLineRunner {
 
     private final DepartmentRepository departmentRepository;
     private final UserRepository userRepository;
+    private final NoticeRepository noticeRepository;
 
     @Override
     @Transactional
@@ -78,8 +85,17 @@ public class DataInitializer implements CommandLineRunner {
         hr.assignManager(lee);
         dev.assignManager(hong);
 
-        log.info("[DataInitializer] 초기 데이터 생성 완료: 부서 {}개, 직원 {}명",
-                departmentRepository.count(), userRepository.count());
+        // 4) 공지 샘플 (Repository 로 직접 저장하므로 지난 날짜 검사를 거치지 않는다)
+        noticeRepository.save(Notice.builder()
+                .noticeDate(LocalDate.of(2026, 12, 24))
+                .title("종무식 안내")
+                .content("오후 3시 대회의실, 전 직원 참석")
+                .blockLeave(true)
+                .blockReservation(false)
+                .build());
+
+        log.info("[DataInitializer] 초기 데이터 생성 완료: 부서 {}개, 직원 {}명, 공지 {}개",
+                departmentRepository.count(), userRepository.count(), noticeRepository.count());
     }
 
     private Department saveDepartment(String name, String phone) {
