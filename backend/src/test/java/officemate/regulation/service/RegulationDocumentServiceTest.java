@@ -1,8 +1,10 @@
 package officemate.regulation.service;
 
+import officemate.global.exception.BusinessException;
 import officemate.regulation.dto.RegulationDocumentResponse;
 import officemate.regulation.entity.RegulationCategory;
 import officemate.regulation.entity.RegulationDocument;
+import officemate.regulation.exception.RegulationErrorCode;
 import officemate.regulation.repository.RegulationDocumentRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -11,13 +13,19 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 class RegulationDocumentServiceTest {
@@ -25,8 +33,53 @@ class RegulationDocumentServiceTest {
     @Mock
     private RegulationDocumentRepository regulationDocumentRepository;
 
+    @Mock
+    private RegulationVectorService regulationVectorService;
+
     @InjectMocks
     private RegulationDocumentService regulationDocumentService;
+
+    @Nested
+    @DisplayName("규정 문서 업로드 (핵심 규칙: 올리면 목록에 저장하고 PGvector 에 적재)")
+    class Upload {
+
+        @Test
+        @DisplayName("파일을 올리면 목록에 저장하고 그 문서를 적재한다")
+        void uploadSavesAndIngests() {
+            // given
+            MockMultipartFile file = new MockMultipartFile(
+                    "file", "보안_IT_규정.txt", "text/plain", "제1조 (계정과 비밀번호)".getBytes());
+            given(regulationDocumentRepository.save(any(RegulationDocument.class))).willAnswer(invocation -> {
+                RegulationDocument saved = invocation.getArgument(0);
+                ReflectionTestUtils.setField(saved, "id", 1L);
+                return saved;
+            });
+
+            // when
+            RegulationDocumentResponse response = regulationDocumentService.upload(file, RegulationCategory.SECURITY_IT);
+
+            // then
+            assertThat(response.id()).isEqualTo(1L);
+            assertThat(response.fileName()).isEqualTo("보안_IT_규정.txt");
+            assertThat(response.category()).isEqualTo(RegulationCategory.SECURITY_IT);
+            verify(regulationVectorService).ingest(any(RegulationDocument.class), eq(file.getResource()));
+        }
+
+        @Test
+        @DisplayName("내용이 없는 파일은 올릴 수 없고, 저장도 적재도 하지 않는다")
+        void uploadEmptyFile() {
+            // given
+            MockMultipartFile file = new MockMultipartFile("file", "빈_파일.txt", "text/plain", new byte[0]);
+
+            // when & then
+            assertThatThrownBy(() -> regulationDocumentService.upload(file, RegulationCategory.HR))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(RegulationErrorCode.EMPTY_REGULATION_FILE);
+            verify(regulationDocumentRepository, never()).save(any());
+            verify(regulationVectorService, never()).ingest(any(), any());
+        }
+    }
 
     @Nested
     @DisplayName("규정 문서 목록")
