@@ -20,7 +20,8 @@ public enum ReservationErrorCode implements ErrorCode {
     RESERVATION_TIME_CONFLICT(HttpStatus.CONFLICT, "같은 시간에 이미 예약된 회의실입니다."),
     ALREADY_CANCELED(HttpStatus.CONFLICT, "이미 취소된 예약입니다."),
     PAST_RESERVATION_CANCEL(HttpStatus.BAD_REQUEST, "이미 시작했거나 지난 예약은 취소할 수 없습니다."),
-    NOT_RESERVATION_OWNER(HttpStatus.FORBIDDEN, "본인의 예약만 취소할 수 있습니다."),
+    PAST_RESERVATION_CHANGE(HttpStatus.BAD_REQUEST, "이미 시작했거나 지난 예약은 변경할 수 없습니다."),
+    NOT_RESERVATION_OWNER(HttpStatus.FORBIDDEN, "본인의 예약만 변경하거나 취소할 수 있습니다."),
     ADMIN_ONLY(HttpStatus.FORBIDDEN, "관리자만 사용할 수 있는 기능입니다.");
 
     private final HttpStatus status;

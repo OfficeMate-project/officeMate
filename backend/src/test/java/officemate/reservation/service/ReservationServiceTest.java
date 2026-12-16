@@ -3,8 +3,10 @@ package officemate.reservation.service;
 import officemate.global.exception.BusinessException;
 import officemate.notice.service.NoticeService;
 import officemate.reservation.dto.MeetingRoomResponse;
+import officemate.reservation.dto.MeetingRoomStatusResponse;
 import officemate.reservation.dto.ReservationCreateRequest;
 import officemate.reservation.dto.ReservationResponse;
+import officemate.reservation.dto.ReservationUpdateRequest;
 import officemate.reservation.entity.MeetingRoom;
 import officemate.reservation.entity.Reservation;
 import officemate.reservation.entity.ReservationStatus;
@@ -172,6 +174,149 @@ class ReservationServiceTest {
     }
 
     @Nested
+    @DisplayName("예약 변경")
+    class Update {
+
+        @Test
+        @DisplayName("본인의 시작 전 예약은 회의실·시간·인원·사유를 바꿀 수 있다")
+        void updateSuccess() {
+            Reservation reservation = createReservation(1L, createUser(8L, "정민재", Role.USER), FUTURE);
+            given(reservationRepository.findWithUserById(1L)).willReturn(Optional.of(reservation));
+            given(reservationRepository.existsOverlappingExcept(MeetingRoom.B, FUTURE,
+                    LocalTime.of(15, 0), LocalTime.of(16, 30), ReservationStatus.RESERVED, 1L)).willReturn(false);
+
+            ReservationResponse response = reservationService.update(8L, 1L,
+                    updateRequest(MeetingRoom.B, FUTURE, 15, 0, 16, 30, 6));
+
+            assertThat(response.meetingRoom()).isEqualTo(MeetingRoom.B);
+            assertThat(response.startTime()).isEqualTo(LocalTime.of(15, 0));
+            assertThat(response.endTime()).isEqualTo(LocalTime.of(16, 30));
+            assertThat(response.attendees()).isEqualTo(6);
+            assertThat(response.reason()).isEqualTo("회의 변경");
+            assertThat(response.status()).isEqualTo(ReservationStatus.RESERVED);
+        }
+
+        @Test
+        @DisplayName("겹침 검사에서 자기 자신은 빼고, 다른 예약과 겹치면 RESERVATION_TIME_CONFLICT")
+        void updateOverlap() {
+            Reservation reservation = createReservation(1L, createUser(8L, "정민재", Role.USER), FUTURE);
+            given(reservationRepository.findWithUserById(1L)).willReturn(Optional.of(reservation));
+            given(reservationRepository.existsOverlappingExcept(MeetingRoom.A, FUTURE,
+                    LocalTime.of(14, 0), LocalTime.of(16, 0), ReservationStatus.RESERVED, 1L)).willReturn(true);
+
+            assertThatThrownBy(() -> reservationService.update(8L, 1L,
+                    updateRequest(MeetingRoom.A, FUTURE, 14, 0, 16, 0, 2)))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ReservationErrorCode.RESERVATION_TIME_CONFLICT);
+            assertThat(reservation.getEndTime()).isEqualTo(LocalTime.of(15, 0));
+        }
+
+        @Test
+        @DisplayName("남의 예약은 NOT_RESERVATION_OWNER")
+        void updateOthers() {
+            Reservation reservation = createReservation(1L, createUser(8L, "정민재", Role.USER), FUTURE);
+            given(reservationRepository.findWithUserById(1L)).willReturn(Optional.of(reservation));
+
+            assertUpdateFails(7L, updateRequest(MeetingRoom.A, FUTURE, 10, 0, 11, 0, 2),
+                    ReservationErrorCode.NOT_RESERVATION_OWNER);
+        }
+
+        @Test
+        @DisplayName("이미 시작했거나 지난 예약은 PAST_RESERVATION_CHANGE")
+        void updatePast() {
+            Reservation reservation = createReservation(1L, createUser(8L, "정민재", Role.USER), PAST);
+            given(reservationRepository.findWithUserById(1L)).willReturn(Optional.of(reservation));
+
+            assertUpdateFails(8L, updateRequest(MeetingRoom.A, FUTURE, 10, 0, 11, 0, 2),
+                    ReservationErrorCode.PAST_RESERVATION_CHANGE);
+        }
+
+        @Test
+        @DisplayName("취소된 예약은 ALREADY_CANCELED")
+        void updateCanceled() {
+            Reservation reservation = createReservation(1L, createUser(8L, "정민재", Role.USER), FUTURE);
+            reservation.cancel();
+            given(reservationRepository.findWithUserById(1L)).willReturn(Optional.of(reservation));
+
+            assertUpdateFails(8L, updateRequest(MeetingRoom.A, FUTURE, 10, 0, 11, 0, 2),
+                    ReservationErrorCode.ALREADY_CANCELED);
+        }
+
+        @Test
+        @DisplayName("바꾼 내용도 예약 규칙을 지켜야 한다 (정원 초과면 EXCEEDS_CAPACITY)")
+        void updateOverCapacity() {
+            Reservation reservation = createReservation(1L, createUser(8L, "정민재", Role.USER), FUTURE);
+            given(reservationRepository.findWithUserById(1L)).willReturn(Optional.of(reservation));
+
+            assertUpdateFails(8L, updateRequest(MeetingRoom.A, FUTURE, 14, 0, 15, 0, 5),
+                    ReservationErrorCode.EXCEEDS_CAPACITY);
+        }
+
+        @Test
+        @DisplayName("회의실 불가 공지가 있는 날로는 옮길 수 없다 (RESERVATION_BLOCKED_BY_NOTICE)")
+        void updateToBlockedDay() {
+            Reservation reservation = createReservation(1L, createUser(8L, "정민재", Role.USER), FUTURE);
+            given(reservationRepository.findWithUserById(1L)).willReturn(Optional.of(reservation));
+            LocalDate blocked = FUTURE.plusDays(1);
+            given(noticeService.isReservationBlocked(blocked)).willReturn(true);
+
+            assertUpdateFails(8L, updateRequest(MeetingRoom.A, blocked, 14, 0, 15, 0, 2),
+                    ReservationErrorCode.RESERVATION_BLOCKED_BY_NOTICE);
+        }
+
+        private void assertUpdateFails(Long userId, ReservationUpdateRequest request,
+                                       ReservationErrorCode expected) {
+            assertThatThrownBy(() -> reservationService.update(userId, 1L, request))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(expected);
+        }
+    }
+
+    @Nested
+    @DisplayName("날짜별 회의실 현황")
+    class RoomStatus {
+
+        @Test
+        @DisplayName("회의실 3개가 모두 나오고, 예약은 회의실별로 묶인다 (예약 없는 회의실은 빈 목록)")
+        void statusGroupsByRoom() {
+            User user = createUser(8L, "정민재", Role.USER);
+            Reservation a1 = createReservation(1L, user, FUTURE);
+            Reservation a2 = createReservation(2L, user, FUTURE);
+            a2.change(MeetingRoom.A, FUTURE, LocalTime.of(16, 0), LocalTime.of(17, 0), 2, "회의");
+            Reservation c1 = createReservation(3L, user, FUTURE);
+            c1.change(MeetingRoom.C, FUTURE, LocalTime.of(10, 0), LocalTime.of(11, 0), 10, "회의");
+            given(reservationRepository.findAllByDateWithUser(FUTURE, ReservationStatus.RESERVED))
+                    .willReturn(List.of(a1, a2, c1));
+
+            MeetingRoomStatusResponse response = reservationService.getRoomStatus(FUTURE);
+
+            assertThat(response.blockedByNotice()).isFalse();
+            assertThat(response.rooms()).extracting(MeetingRoomStatusResponse.RoomSchedule::code)
+                    .containsExactly(MeetingRoom.A, MeetingRoom.B, MeetingRoom.C);
+            assertThat(response.rooms().get(0).reservations())
+                    .extracting(MeetingRoomStatusResponse.TimeSlot::reservationId).containsExactly(1L, 2L);
+            assertThat(response.rooms().get(1).reservations()).isEmpty();
+            assertThat(response.rooms().get(2).reservations()).hasSize(1);
+            assertThat(response.rooms().get(2).reservations().get(0).userName()).isEqualTo("정민재");
+        }
+
+        @Test
+        @DisplayName("회의실 불가 공지가 있는 날은 blockedByNotice 가 true")
+        void statusBlockedByNotice() {
+            given(reservationRepository.findAllByDateWithUser(FUTURE, ReservationStatus.RESERVED))
+                    .willReturn(List.of());
+            given(noticeService.isReservationBlocked(FUTURE)).willReturn(true);
+
+            MeetingRoomStatusResponse response = reservationService.getRoomStatus(FUTURE);
+
+            assertThat(response.blockedByNotice()).isTrue();
+            assertThat(response.rooms()).hasSize(3);
+        }
+    }
+
+    @Nested
     @DisplayName("내 예약 취소")
     class Cancel {
 
@@ -323,6 +468,12 @@ class ReservationServiceTest {
                                              int sh, int sm, int eh, int em, int attendees) {
         return new ReservationCreateRequest(room, date,
                 LocalTime.of(sh, sm), LocalTime.of(eh, em), attendees, "주간 회의");
+    }
+
+    private ReservationUpdateRequest updateRequest(MeetingRoom room, LocalDate date,
+                                                   int sh, int sm, int eh, int em, int attendees) {
+        return new ReservationUpdateRequest(room, date,
+                LocalTime.of(sh, sm), LocalTime.of(eh, em), attendees, "회의 변경");
     }
 
     private User createUser(Long id, String name, Role role) {

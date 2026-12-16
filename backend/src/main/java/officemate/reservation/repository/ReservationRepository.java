@@ -31,6 +31,23 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
                               @Param("endTime") LocalTime endTime,
                               @Param("status") ReservationStatus status);
 
+    // 예약 변경용: 겹침 검사에서 바꾸려는 예약 자신은 뺀다.
+    @Query("""
+            select count(r) > 0 from Reservation r
+            where r.meetingRoom = :room
+              and r.reservationDate = :date
+              and r.status = :status
+              and r.startTime < :endTime
+              and r.endTime > :startTime
+              and r.id <> :excludeId
+            """)
+    boolean existsOverlappingExcept(@Param("room") MeetingRoom room,
+                                    @Param("date") LocalDate date,
+                                    @Param("startTime") LocalTime startTime,
+                                    @Param("endTime") LocalTime endTime,
+                                    @Param("status") ReservationStatus status,
+                                    @Param("excludeId") Long excludeId);
+
     // 빈 회의실 검색: 그 시간에 이미 예약이 있는 회의실 목록
     @Query("""
             select distinct r.meetingRoom from Reservation r
@@ -62,6 +79,17 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
             order by r.reservationDate desc, r.startTime asc
             """)
     List<Reservation> findAllWithUser(@Param("date") LocalDate date);
+
+    // 날짜별 회의실 현황: 그날 확정 예약을 회의실·시간순으로. 예약자 이름을 보여 주므로 fetch join.
+    @Query("""
+            select r from Reservation r
+            join fetch r.user
+            where r.reservationDate = :date
+              and r.status = :status
+            order by r.meetingRoom asc, r.startTime asc
+            """)
+    List<Reservation> findAllByDateWithUser(@Param("date") LocalDate date,
+                                            @Param("status") ReservationStatus status);
 
     // 취소 시 예약자 확인용
     @Query("select r from Reservation r join fetch r.user where r.id = :id")

@@ -76,6 +76,17 @@ public class Reservation {
         this.status = ReservationStatus.RESERVED;  // 승인 절차 없이 바로 확정
     }
 
+    // 예약 변경: 회의실, 날짜, 시간, 인원, 사유를 한 번에 바꾼다. 검증은 Service 에서 끝낸 뒤 호출한다.
+    public void change(MeetingRoom meetingRoom, LocalDate reservationDate, LocalTime startTime,
+                       LocalTime endTime, int attendees, String reason) {
+        this.meetingRoom = meetingRoom;
+        this.reservationDate = reservationDate;
+        this.startTime = startTime;
+        this.endTime = endTime;
+        this.attendees = attendees;
+        this.reason = reason;
+    }
+
     public void cancel() {
         this.status = ReservationStatus.CANCELED;
     }

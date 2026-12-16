@@ -5,8 +5,10 @@ import officemate.global.exception.BusinessException;
 import officemate.global.exception.CommonErrorCode;
 import officemate.notice.service.NoticeService;
 import officemate.reservation.dto.MeetingRoomResponse;
+import officemate.reservation.dto.MeetingRoomStatusResponse;
 import officemate.reservation.dto.ReservationCreateRequest;
 import officemate.reservation.dto.ReservationResponse;
+import officemate.reservation.dto.ReservationUpdateRequest;
 import officemate.reservation.entity.MeetingRoom;
 import officemate.reservation.entity.Reservation;
 import officemate.reservation.entity.ReservationStatus;
@@ -23,9 +25,12 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
+import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Service
@@ -52,21 +57,15 @@ public class ReservationService {
     @Transactional
     public ReservationResponse reserve(Long userId, ReservationCreateRequest request) {
         User user = getUser(userId);
-        MeetingRoom room = request.meetingRoom();
-
-        validateTimeSlot(request.date(), request.startTime(), request.endTime());
-        if (!room.canHold(request.attendees())) {
-            throw new BusinessException(ReservationErrorCode.EXCEEDS_CAPACITY,
-                    room.getDisplayName() + " 정원은 " + room.getCapacity() + "명입니다.");
-        }
-        validateNotBlockedByNotice(request.date());
-        if (reservationRepository.existsOverlapping(room, request.date(),
+        validateReservable(request.meetingRoom(), request.date(),
+                request.startTime(), request.endTime(), request.attendees());
+        if (reservationRepository.existsOverlapping(request.meetingRoom(), request.date(),
                 request.startTime(), request.endTime(), ReservationStatus.RESERVED)) {
             throw new BusinessException(ReservationErrorCode.RESERVATION_TIME_CONFLICT);
         }
 
         Reservation reservation = Reservation.builder()
-                .meetingRoom(room)
+                .meetingRoom(request.meetingRoom())
                 .user(user)
                 .reservationDate(request.date())
                 .startTime(request.startTime())
@@ -82,6 +81,33 @@ public class ReservationService {
         return reservationRepository.findAllByUserId(userId).stream()
                 .map(ReservationResponse::from)
                 .toList();
+    }
+
+    // 예약 변경: 본인 예약만, 시작 전 예약만. 바꾼 내용으로 예약 규칙을 처음부터 다시 검사한다.
+    // 겹침 검사에서는 바꾸려는 예약 자신을 뺀다. (14~15시를 14~16시로 늘리는 경우)
+    @Transactional
+    public ReservationResponse update(Long userId, Long reservationId, ReservationUpdateRequest request) {
+        Reservation reservation = getReservation(reservationId);
+        if (!reservation.isOwnedBy(userId)) {
+            throw new BusinessException(ReservationErrorCode.NOT_RESERVATION_OWNER);
+        }
+        if (reservation.isCanceled()) {
+            throw new BusinessException(ReservationErrorCode.ALREADY_CANCELED);
+        }
+        if (reservation.hasStarted(LocalDateTime.now())) {
+            throw new BusinessException(ReservationErrorCode.PAST_RESERVATION_CHANGE);
+        }
+
+        validateReservable(request.meetingRoom(), request.date(),
+                request.startTime(), request.endTime(), request.attendees());
+        if (reservationRepository.existsOverlappingExcept(request.meetingRoom(), request.date(),
+                request.startTime(), request.endTime(), ReservationStatus.RESERVED, reservationId)) {
+            throw new BusinessException(ReservationErrorCode.RESERVATION_TIME_CONFLICT);
+        }
+
+        reservation.change(request.meetingRoom(), request.date(), request.startTime(),
+                request.endTime(), request.attendees(), request.reason());  // 변경 감지로 UPDATE
+        return ReservationResponse.from(reservation);
     }
 
     // 내 예약 취소: 본인 예약만, 지난 예약은 취소 불가
@@ -117,6 +143,20 @@ public class ReservationService {
                 .toList();
     }
 
+    // 날짜별 회의실 현황: 회의실마다 그날 확정 예약을 시간순으로. 예약이 없는 회의실도 빈 목록으로 나온다.
+    public MeetingRoomStatusResponse getRoomStatus(LocalDate date) {
+        Map<MeetingRoom, List<MeetingRoomStatusResponse.TimeSlot>> slotsByRoom = new EnumMap<>(MeetingRoom.class);
+        for (Reservation reservation : reservationRepository.findAllByDateWithUser(date, ReservationStatus.RESERVED)) {
+            slotsByRoom.computeIfAbsent(reservation.getMeetingRoom(), room -> new ArrayList<>())
+                    .add(MeetingRoomStatusResponse.TimeSlot.from(reservation));
+        }
+        List<MeetingRoomStatusResponse.RoomSchedule> rooms = Arrays.stream(MeetingRoom.values())
+                .map(room -> new MeetingRoomStatusResponse.RoomSchedule(room, room.getDisplayName(),
+                        room.getCapacity(), slotsByRoom.getOrDefault(room, List.of())))
+                .toList();
+        return new MeetingRoomStatusResponse(date, isBlockedByNotice(date), rooms);
+    }
+
     // 관리자: 전체 예약 목록 (date 가 null 이면 전체)
     public List<ReservationResponse> getAllReservations(Long adminId, LocalDate date) {
         validateAdmin(adminId);
@@ -130,6 +170,17 @@ public class ReservationService {
     public void cancelByAdmin(Long adminId, Long reservationId) {
         validateAdmin(adminId);
         cancelReservation(getReservation(reservationId));
+    }
+
+    // 예약·변경 공통 규칙: 시간, 정원, 회의실 불가 공지. (겹침 검사는 예약과 변경이 달라서 각자 한다)
+    private void validateReservable(MeetingRoom room, LocalDate date, LocalTime startTime,
+                                    LocalTime endTime, int attendees) {
+        validateTimeSlot(date, startTime, endTime);
+        if (!room.canHold(attendees)) {
+            throw new BusinessException(ReservationErrorCode.EXCEEDS_CAPACITY,
+                    room.getDisplayName() + " 정원은 " + room.getCapacity() + "명입니다.");
+        }
+        validateNotBlockedByNotice(date);
     }
 
     // 운영 시간 09~18시, 최대 2시간, 종료 > 시작, 지난 시간 금지
