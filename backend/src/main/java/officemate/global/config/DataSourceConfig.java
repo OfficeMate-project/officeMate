@@ -33,8 +33,10 @@ public class DataSourceConfig {
     @Bean
     PgVectorStore pgVectorStore(@Qualifier("vectorDataSource") HikariDataSource pool,
                                 EmbeddingModel embeddingModel,
-                                @Value("${spring.ai.vectorstore.pgvector.initialize-schema:false}") boolean initialize) {
+                                @Value("${spring.ai.vectorstore.pgvector.dimensions}") int dimensions,
+                                @Value("${spring.ai.vectorstore.pgvector.initialize-schema}") boolean initialize) {
         return PgVectorStore.builder(new JdbcTemplate(pool), embeddingModel)
+                .dimensions(dimensions)
                 .initializeSchema(initialize)
                 .build();
     }
