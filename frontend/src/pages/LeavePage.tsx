@@ -232,6 +232,8 @@ function MyLeavesPanel({ onNotice }: { onNotice: (notice: Notice) => void }) {
       await Promise.all([loadBalance(), loadLeaves(leaves?.number ?? 0)])
     } catch (error) {
       onNotice({ type: 'error', text: getErrorMessage(error) })
+      // 이미 처리된 신청일 수 있으니 서버 상태로 다시 맞춘다.
+      await Promise.all([loadBalance(), loadLeaves(leaves?.number ?? 0)])
     } finally {
       setBusyId(null)
     }
@@ -391,6 +393,8 @@ function ApprovalPanel({ onNotice }: { onNotice: (notice: Notice) => void }) {
       await load(pending?.number ?? 0)
     } catch (error) {
       onNotice({ type: 'error', text: getErrorMessage(error) })
+      // 다른 사람이 먼저 처리했을 수 있으니 목록을 다시 불러온다.
+      await load(pending?.number ?? 0)
     } finally {
       setBusyId(null)
     }
@@ -446,8 +450,12 @@ export default function LeavePage() {
       })
       .catch((error: unknown) => {
         if (cancelled) return
-        // NOT_MANAGER(403)는 정상 흐름이라 알리지 않는다. 그 외 오류만 알린다.
-        if (axios.isAxiosError(error) && error.response?.status === 403) return
+        // 부서장이 아니면 403 NOT_MANAGER가 오는 것이 정상이라 알리지 않는다. 그 외 오류만 알린다.
+        if (
+          axios.isAxiosError<{ code?: string }>(error) &&
+          error.response?.data?.code === 'NOT_MANAGER'
+        )
+          return
         setNotice({ type: 'error', text: getErrorMessage(error) })
       })
     return () => {
