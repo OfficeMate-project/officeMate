@@ -1100,13 +1100,7 @@
           "name": "날짜별 회의실 현황",
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "X-User-Id",
-                "value": "{{userId}}",
-                "description": "임시 로그인 사용자 (Security 전까지)"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/meeting-rooms/status?date={{date}}",
               "host": [
@@ -1131,13 +1125,7 @@
           "name": "날짜별 회의실 현황 - 회의실 불가일",
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "X-User-Id",
-                "value": "{{userId}}",
-                "description": "임시 로그인 사용자 (Security 전까지)"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/meeting-rooms/status?date={{blockedDate}}",
               "host": [
@@ -1199,13 +1187,7 @@
           "name": "빈 회의실 검색 - 회의실 불가일은 빈 목록",
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "X-User-Id",
-                "value": "{{userId}}",
-                "description": "임시 로그인 사용자 (Security 전까지)"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/meeting-rooms/available?date={{blockedDate}}&startTime=10:00&endTime=11:00&attendees=2",
               "host": [
@@ -1248,11 +1230,6 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "X-User-Id",
-                "value": "{{userId}}",
-                "description": "임시 로그인 사용자 (Security 전까지)"
-              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
@@ -1300,11 +1277,6 @@
             "method": "POST",
             "header": [
               {
-                "key": "X-User-Id",
-                "value": "{{userId}}",
-                "description": "임시 로그인 사용자 (Security 전까지)"
-              },
-              {
                 "key": "Content-Type",
                 "value": "application/json"
               }
@@ -1336,11 +1308,6 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "X-User-Id",
-                "value": "{{userId}}",
-                "description": "임시 로그인 사용자 (Security 전까지)"
-              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
@@ -1374,11 +1341,6 @@
             "method": "POST",
             "header": [
               {
-                "key": "X-User-Id",
-                "value": "{{userId}}",
-                "description": "임시 로그인 사용자 (Security 전까지)"
-              },
-              {
                 "key": "Content-Type",
                 "value": "application/json"
               }
@@ -1410,11 +1372,6 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "X-User-Id",
-                "value": "{{userId}}",
-                "description": "임시 로그인 사용자 (Security 전까지)"
-              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
@@ -1448,11 +1405,6 @@
             "method": "POST",
             "header": [
               {
-                "key": "X-User-Id",
-                "value": "{{userId}}",
-                "description": "임시 로그인 사용자 (Security 전까지)"
-              },
-              {
                 "key": "Content-Type",
                 "value": "application/json"
               }
@@ -1483,13 +1435,7 @@
           "name": "내 예약 목록",
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "X-User-Id",
-                "value": "{{userId}}",
-                "description": "임시 로그인 사용자 (Security 전까지)"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/reservations/me",
               "host": [
@@ -1509,11 +1455,6 @@
           "request": {
             "method": "PUT",
             "header": [
-              {
-                "key": "X-User-Id",
-                "value": "{{userId}}",
-                "description": "임시 로그인 사용자 (Security 전까지)"
-              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
@@ -1543,15 +1484,10 @@
           }
         },
         {
-          "name": "내 예약 변경 - 남의 예약 403",
+          "name": "내 예약 변경 - 남의 예약 403 (관리자)",
           "request": {
             "method": "PUT",
             "header": [
-              {
-                "key": "X-User-Id",
-                "value": "{{adminId}}",
-                "description": "임시 로그인 사용자 (Security 전까지)"
-              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
@@ -1568,7 +1504,7 @@
                 "{{reservationId}}"
               ]
             },
-            "description": "다른 사람(adminId)으로 보내면 403 NOT_RESERVATION_OWNER",
+            "description": "예약한 직원이 아닌 다른 사람(관리자) 토큰으로 보내면 403 NOT_RESERVATION_OWNER",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"meetingRoom\": \"A\",\n  \"date\": \"{{date}}\",\n  \"startTime\": \"14:00\",\n  \"endTime\": \"15:00\",\n  \"attendees\": 2,\n  \"reason\": \"주간 회의\"\n}",
@@ -1577,6 +1513,16 @@
                   "language": "json"
                 }
               }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         },
@@ -1584,13 +1530,7 @@
           "name": "내 예약 취소",
           "request": {
             "method": "DELETE",
-            "header": [
-              {
-                "key": "X-User-Id",
-                "value": "{{userId}}",
-                "description": "임시 로그인 사용자 (Security 전까지)"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/reservations/{{reservationId}}",
               "host": [
@@ -1610,11 +1550,6 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "X-User-Id",
-                "value": "{{userId}}",
-                "description": "임시 로그인 사용자 (Security 전까지)"
-              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
@@ -1665,13 +1600,7 @@
           "name": "전체 예약 목록 (관리자)",
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "X-User-Id",
-                "value": "{{adminId}}",
-                "description": "임시 로그인 사용자 (Security 전까지)"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/admin/reservations?date={{date}}",
               "host": [
@@ -1706,13 +1635,7 @@
           "name": "예약 취소 (관리자)",
           "request": {
             "method": "DELETE",
-            "header": [
-              {
-                "key": "X-User-Id",
-                "value": "{{adminId}}",
-                "description": "임시 로그인 사용자 (Security 전까지)"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/admin/reservations/{{adminCancelId}}",
               "host": [
