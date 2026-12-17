@@ -1,6 +1,8 @@
 package officemate.chat.controller;
 
 import officemate.chat.service.ChatService;
+import officemate.chat.dto.ChatHistoryMessage;
+import java.util.List;
 import org.springframework.mock.web.MockHttpSession;
 import org.mockito.ArgumentCaptor;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -18,6 +20,19 @@ class ChatControllerTest {
     private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new ChatController(service))
             .setControllerAdvice(new GlobalExceptionHandler())
             .build();
+
+    @Test
+    void historyIgnoresClientSuppliedIdentity() throws Exception {
+        when(service.history("user:1")).thenReturn(List.of(new ChatHistoryMessage("user", "안녕")));
+        mvc.perform(get("/api/chat/history").principal(() -> "1")
+                        .param("conversationId", "user:2").header("X-User-Id", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].role").value("user"))
+                .andExpect(jsonPath("$[0].content").value("안녕"));
+        mvc.perform(get("/api/chat/history").principal(() -> "2").param("userId", "1"))
+                .andExpect(status().isOk()).andExpect(content().json("[]"));
+        verify(service).history("user:2");
+    }
 
     @Test
     void acceptsExactly300Characters() throws Exception {

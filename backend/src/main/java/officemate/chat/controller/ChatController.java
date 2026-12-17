@@ -5,6 +5,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import officemate.chat.service.ChatService;
 import officemate.chat.dto.ChatRequest;
+import officemate.chat.dto.ChatHistoryMessage;
+import java.util.List;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
@@ -23,6 +25,11 @@ public class ChatController {
     @GetMapping("/ask")
     public String ask(@Valid @ModelAttribute ChatRequest request, HttpServletRequest http) {
         return chatService.ask(conversationId(http), request.question());
+    }
+
+    @GetMapping("/history")
+    public List<ChatHistoryMessage> history(HttpServletRequest http) {
+        return chatService.history(conversationId(http));
     }
 
     private String conversationId(HttpServletRequest http) {
