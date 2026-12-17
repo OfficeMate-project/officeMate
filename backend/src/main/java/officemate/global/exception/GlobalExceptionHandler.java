@@ -1,12 +1,15 @@
 package officemate.global.exception;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import officemate.global.security.SecurityErrorCode;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -48,6 +51,29 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleNotReadable(HttpMessageNotReadableException e) {
         return toResponse(CommonErrorCode.INVALID_REQUEST_BODY);
+    }
+
+    // 필수 요청 헤더 누락 (예: X-User-Id 를 빼고 보냄)
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    public ResponseEntity<ErrorResponse> handleMissingHeader(MissingRequestHeaderException e) {
+        ErrorCode errorCode = CommonErrorCode.INVALID_INPUT;
+        return ResponseEntity.status(errorCode.getStatus())
+                .body(ErrorResponse.of(errorCode, "필수 헤더가 없습니다: " + e.getHeaderName()));
+    }
+
+    // 필수 쿼리 파라미터 누락 (예: /api/meeting-rooms/available 에서 date 를 빼고 보냄)
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ErrorResponse> handleMissingParameter(MissingServletRequestParameterException e) {
+        ErrorCode errorCode = CommonErrorCode.INVALID_INPUT;
+        return ResponseEntity.status(errorCode.getStatus())
+                .body(ErrorResponse.of(errorCode, "필수 파라미터가 없습니다: " + e.getParameterName()));
+    }
+
+    // 동시 수정 충돌 (@Version 낙관적 락). 같은 데이터를 다른 요청이 먼저 바꿨을 때.
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ErrorResponse> handleOptimisticLock(OptimisticLockingFailureException e) {
+        log.warn("OptimisticLockingFailure: {}", e.getMessage());
+        return toResponse(CommonErrorCode.CONCURRENT_MODIFICATION);
     }
 
     // 없는 URL

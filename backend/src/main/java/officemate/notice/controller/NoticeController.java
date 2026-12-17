@@ -7,6 +7,7 @@ import officemate.notice.dto.NoticeResponse;
 import officemate.notice.service.NoticeService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,13 +24,9 @@ import java.util.List;
 /**
  * 2번 공지 API
  *
- * ============================================================
- * [Spring Security 담당자(1번 최인하) 확인 요청]
- * Security 가 추가되면 아래 "TODO(Security)" 표시된 메서드에
- * @PreAuthorize("hasRole('ADMIN')") 주석을 해제해 주세요.
- *   - 관리자 전용: 공지 등록·삭제
+ * 권한 (로그인은 1번 SecurityConfig 가 확인한다)
+ *   - 관리자 전용: 공지 등록·삭제 → @PreAuthorize("hasRole('ADMIN')"), 관리자가 아니면 403 FORBIDDEN
  *   - 로그인 사용자: 공지 목록·날짜별 조회
- * ============================================================
  */
 @RestController
 @RequestMapping("/api/notices")
@@ -39,7 +36,7 @@ public class NoticeController {
     private final NoticeService noticeService;
 
     // 공지 등록 → 201 Created + Location 헤더 (지난 날짜면 400 PAST_NOTICE_DATE)
-    // TODO(Security): @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     public ResponseEntity<NoticeResponse> create(@Valid @RequestBody NoticeRequest request) {
         NoticeResponse response = noticeService.create(request);
@@ -59,7 +56,7 @@ public class NoticeController {
     }
 
     // 공지 삭제 → 204 No Content
-    // TODO(Security): @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         noticeService.delete(id);
