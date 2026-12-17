@@ -73,13 +73,15 @@ export default function ChatPage() {
   // 처음 들어올 때와 계정이 바뀔 때: 이전 대화를 비우고 이력을 새로 불러온다.
   useEffect(() => {
     generation.current += 1
-    sendingRef.current = false
+    // 계정 전환 시 이전 계정의 대화와 입력을 바로 지워야 해서 effect 안에서 초기화한다.
+    /* oxlint-disable react/set-state-in-effect */
     // 계정 전환 시 이전 계정의 대화와 입력을 바로 지운다.
     setMessages([])
     setInput('')
     setSending(false)
     setSendError('')
     setShowExamples(false)
+    /* oxlint-enable react/set-state-in-effect */
     loadHistory()
   }, [accountKey, loadHistory])
 
