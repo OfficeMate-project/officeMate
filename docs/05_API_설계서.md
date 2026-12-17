@@ -12,9 +12,9 @@
 | 형식 | 요청·응답 모두 JSON (`Content-Type: application/json`) |
 | 날짜·시간 | 날짜 `yyyy-MM-dd` (예: `2026-12-22`), 시간 `HH:mm` (예: `14:00`). 응답의 시간은 `14:00:00`으로 올 수 있음 |
 | 로그인 사용자 | 회원가입·로그인을 뺀 모든 API는 `Authorization: Bearer <accessToken>` 헤더가 있어야 합니다. 토큰은 `POST /api/auth/login`으로 받습니다. 없으면 401 `UNAUTHORIZED`, 깨졌거나 만료되면 401 `INVALID_TOKEN`입니다. `/api/admin/**`는 `ADMIN` 토큰만 들어갑니다 (아니면 403 `FORBIDDEN`) |
-| `X-User-Id` (임시) | **회의실 API는 더 이상 쓰지 않습니다.** 토큰의 직원으로 요청자를 정하므로 헤더를 보내도 무시됩니다. 휴가 API는 아직 `X-User-Id` 헤더로 "누가 요청했는지"를 읽으니 토큰과 함께 보내세요(빼면 400 `INVALID_INPUT` "필수 헤더가 없습니다: X-User-Id"). `@CurrentUser`로 바뀌면 이 헤더는 없어집니다 |
+| `X-User-Id` | **이제 어느 API도 쓰지 않습니다.** 회의실·휴가·챗봇 모두 토큰의 직원으로 요청자를 정하므로 헤더를 보내도 무시됩니다 |
 | 권한 표기 | 공개 = 로그인 없이, 로그인 = 로그인 사용자, 관리자 = `ADMIN`만, 부서장 = 그 부서의 부서장만, 본인 = 그 데이터를 만든 사람만 |
-| 실행 조건 | 휴가 API는 서버를 `local-leave-test` 프로필로 켜야 열립니다 (예: `.\gradlew.bat bootRun --args='--spring.profiles.active=local-leave-test'`). 챗봇은 `backend/.env`에 `OPENAI_API_KEY`가 있어야 답합니다 |
+| 실행 조건 | 규정 문서와 챗봇은 `backend/.env`에 PGvector 접속 정보(`PG_*`)가 있어야 하고, 챗봇은 `OPENAI_API_KEY`도 있어야 답합니다 |
 
 ### 상태 코드
 | 코드 | 쓰는 경우 |
@@ -95,6 +95,7 @@
 | | GET | `/api/regulations/search?question=&category=` | 규정 검색 테스트 (질문과 가까운 문단) | 로그인 |
 | | DELETE | `/api/regulations/{id}` | 규정 문서 삭제 (벡터도 함께 삭제) | 관리자 |
 | 6. 챗봇 | GET | `/api/chat/ask?question=` | 챗봇 질문 (로그인한 직원마다 앞 대화를 기억) | 로그인 |
+| | GET | `/api/chat/history` | 내 챗봇 대화 이력 | 로그인 |
 
 ### 아직 머지 안 된 API (예정)
 머지되면 아래 형식에 맞춰 3장에 옮깁니다.
@@ -140,7 +141,7 @@
 { "accessToken": "eyJhbGciOiJIUzI1NiJ9..." }
 ```
 - 토큰은 HS256 JWT입니다. 내용은 `sub`(직원 id), `role`(`USER`/`ADMIN`), `exp`(만료, 기본 1시간)입니다.
-- 이후 요청에는 `Authorization: Bearer <accessToken>` 헤더를 붙입니다. 휴가 API는 당분간 `X-User-Id`도 함께 보냅니다. 회의실 API는 토큰만 있으면 됩니다 (1. 공통 규칙 참고).
+- 이후 요청에는 `Authorization: Bearer <accessToken>` 헤더를 붙입니다. 누가 요청했는지는 토큰으로 정합니다 (1. 공통 규칙 참고).
 - 이메일이 없을 때와 비밀번호가 틀릴 때 같은 401 `INVALID_CREDENTIALS`를 돌려줍니다. 어떤 이메일이 가입됐는지 알 수 없게 하려는 것입니다.
 - 서버 설정: `backend/.env`에 `JWT_SECRET`(32자 이상)을 넣습니다. 비워 두면 서버를 켤 때마다 임시 키를 써서, 재시작하면 다시 로그인해야 합니다.
 
@@ -379,7 +380,7 @@
 
 | 칸 | 필수 | 규칙 |
 |---|---|---|
-| `file` | O | txt 파일. 내용이 비면 안 됨 |
+| `file` | O | txt 파일만 (이름이 `.txt`로 끝나야 함). 내용이 비면 안 됨 |
 | `category` | O | 위 분류 값 중 하나 (예: `MEETING_ROOM`) |
 
 응답 201 `RegulationDocumentResponse` (목록과 같은 형식), `Location: /api/regulations/{id}`
@@ -408,6 +409,7 @@
 | `REGULATION_DOCUMENT_NOT_FOUND` | 404 | 없는 규정 문서 삭제 |
 | `MISSING_REGULATION_FILE` | 400 | `file` 없이 업로드 |
 | `EMPTY_REGULATION_FILE` | 400 | 내용이 없는 파일 업로드 |
+| `UNSUPPORTED_REGULATION_FILE` | 400 | txt가 아닌 파일 업로드 |
 | `EMPTY_SEARCH_QUESTION` | 400 | 빈 질문으로 검색 |
 
 ### 6. AI 챗봇 (담당: 김유진)
@@ -421,6 +423,15 @@
 
 응답 200: JSON이 아니라 **답변 문자열**입니다. `backend/.env`에 `OPENAI_API_KEY`가 있어야 합니다.
 
+#### 내 대화 이력 `GET /api/chat/history`
+응답 200: 로그인한 직원 본인의 질문과 답변 (오래된 순)
+```json
+[{ "role": "user", "content": "회의실은 몇 시까지 예약할 수 있어?" }, { "role": "assistant", "content": "18시까지 예약할 수 있습니다." }]
+```
+- `role`은 `user`(질문) 또는 `assistant`(답변)입니다.
+- 다른 사람의 이력은 볼 수 없습니다. `conversationId`, `userId`, `X-User-Id`를 보내도 쓰지 않습니다.
+- 대화가 없으면 `[]`.
+
 ## 4. 테스트용 초기 데이터
 
 앱을 켜면 `DataInitializer`가 넣는 데이터입니다. (부서가 하나도 없을 때만 넣습니다. 처음부터 다시 넣으려면 DB를 비우고 켜세요)
@@ -432,8 +443,8 @@
 | 8 | 정민재 | jung.minjae@officemate.com | USER (개발팀) |
 
 - 나머지 직원과 부서는 `global/runner/DataInitializer.java`를 보세요.
-- Postman 컬렉션의 변수 `userId`(8), `managerId`(6), `adminId`(1)가 이 세 명입니다.
+- Postman 컬렉션의 변수 `userId`(8), `managerId`(6), `adminId`(1)가 이 세 명입니다. "1. 인증" 폴더의 `로그인 (샘플 직원)`, `로그인 (부서장)`, `로그인 (관리자)`가 각각 이 세 명으로 로그인합니다.
 - 모든 직원의 비밀번호는 `password1234`입니다.
-- Postman은 먼저 "1. 인증" 폴더의 `로그인 (샘플 직원)`과 `로그인 (관리자)`를 보내세요. 받은 토큰이 `accessToken`, `adminAccessToken` 변수에 저장되고, 다른 요청에 자동으로 붙습니다. 이름에 `(관리자)`가 붙은 요청은 관리자 토큰을 씁니다. 토큰은 1시간 뒤 만료되니 401 `INVALID_TOKEN`이 나면 다시 로그인하세요.
+- Postman은 먼저 "1. 인증" 폴더의 로그인 3개를 보내세요. 받은 토큰이 `accessToken`, `managerAccessToken`, `adminAccessToken` 변수에 저장되고, 다른 요청에 자동으로 붙습니다. 이름에 `(부서장)`, `(관리자)`가 붙은 요청은 그 토큰을 씁니다. 토큰은 1시간 뒤 만료되니 401 `INVALID_TOKEN`이 나면 다시 로그인하세요.
 - 12/24 "종무식 안내" 공지가 들어 있습니다 (휴가 불가, 회의실 예약은 가능).
 - `ddl-auto=update`라서 서버를 껐다 켜도 데이터가 남습니다.
