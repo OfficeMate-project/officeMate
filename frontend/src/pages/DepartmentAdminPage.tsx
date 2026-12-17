@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   assignManager,
   createDepartment,
@@ -128,20 +128,26 @@ export default function DepartmentAdminPage() {
     }
   }
 
+  // 부서를 빠르게 바꿔 누르면 늦게 온 이전 부서의 직원 목록을 버린다.
+  const latestMembersId = useRef<number | null>(null)
   const loadMembers = async (departmentId: number) => {
+    latestMembersId.current = departmentId
     setMembersLoading(true)
     try {
-      setMembers(await fetchDepartmentUsers(departmentId))
+      const result = await fetchDepartmentUsers(departmentId)
+      if (latestMembersId.current === departmentId) setMembers(result)
     } catch (error) {
+      if (latestMembersId.current !== departmentId) return
       setMembers([])
       setFeedback({ type: 'error', text: getErrorMessage(error) })
     } finally {
-      setMembersLoading(false)
+      if (latestMembersId.current === departmentId) setMembersLoading(false)
     }
   }
 
   const toggleMembers = (department: Department) => {
     if (selectedId === department.id) {
+      latestMembersId.current = null
       setSelectedId(null)
       return
     }
