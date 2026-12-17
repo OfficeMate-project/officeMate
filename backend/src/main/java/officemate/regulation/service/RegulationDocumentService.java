@@ -34,6 +34,11 @@ public class RegulationDocumentService {
         if (file.isEmpty()) {
             throw new BusinessException(RegulationErrorCode.EMPTY_REGULATION_FILE);
         }
+        // 규정 문서는 txt 로 정했다. 다른 파일은 글자로 읽을 수 없어 적재 전에 막는다.
+        String fileName = file.getOriginalFilename();
+        if (fileName == null || !fileName.toLowerCase().endsWith(".txt")) {
+            throw new BusinessException(RegulationErrorCode.UNSUPPORTED_REGULATION_FILE);
+        }
         List<RegulationDocument> previous = regulationDocumentRepository.findAllByFileName(file.getOriginalFilename());
         RegulationDocument document = regulationDocumentRepository.save(RegulationDocument.builder()
                 .fileName(file.getOriginalFilename())

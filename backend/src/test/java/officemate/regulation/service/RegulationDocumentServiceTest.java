@@ -184,6 +184,38 @@ class RegulationDocumentServiceTest {
             verify(regulationDocumentRepository, never()).save(any());
             verify(regulationVectorService, never()).ingest(any(), any());
         }
+
+        @Test
+        @DisplayName("txt 가 아닌 파일은 400이고, 저장도 적재도 하지 않는다")
+        void uploadNonTextFile() {
+            // given
+            MockMultipartFile file = new MockMultipartFile(
+                    "file", "규정.pdf", "application/pdf", new byte[]{0x25, 0x50, 0x44, 0x46, 0x00});
+
+            // when & then
+            assertThatThrownBy(() -> regulationDocumentService.upload(file, RegulationCategory.HR))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(RegulationErrorCode.UNSUPPORTED_REGULATION_FILE);
+            verify(regulationDocumentRepository, never()).save(any());
+            verify(regulationVectorService, never()).ingest(any(), any());
+        }
+
+        @Test
+        @DisplayName("확장자가 대문자 .TXT 여도 올릴 수 있다")
+        void uploadUpperCaseTxt() {
+            // given
+            MockMultipartFile file = new MockMultipartFile(
+                    "file", "인사_규정.TXT", "text/plain", "제1조 (입사)".getBytes());
+            given(regulationDocumentRepository.save(any(RegulationDocument.class))).willAnswer(invocation -> invocation.getArgument(0));
+
+            // when
+            RegulationDocumentResponse response = regulationDocumentService.upload(file, RegulationCategory.HR);
+
+            // then
+            assertThat(response.fileName()).isEqualTo("인사_규정.TXT");
+            verify(regulationVectorService).ingest(any(RegulationDocument.class), eq(file.getResource()));
+        }
     }
 
     @Nested
