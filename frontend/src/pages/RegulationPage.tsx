@@ -65,6 +65,7 @@ export default function RegulationPage() {
 
   useEffect(() => {
     // 마운트 때 한 번 목록을 받는다.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadDocuments()
   }, [loadDocuments])
 
