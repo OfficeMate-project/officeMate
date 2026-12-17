@@ -1,12 +1,18 @@
 import { BrowserRouter, Route, Routes } from 'react-router'
 import AppLayout from './components/AppLayout'
-import { PrivateRoute, PublicRoute } from './components/AuthRoute'
-import { NAV_ITEMS } from './navigation'
-import ComingSoonPage from './pages/ComingSoonPage'
+import { AdminRoute, PrivateRoute, PublicRoute } from './components/AuthRoute'
+import ChatPage from './pages/ChatPage'
+import DepartmentAdminPage from './pages/DepartmentAdminPage'
+import EmployeePage from './pages/EmployeePage'
 import HomePage from './pages/HomePage'
+import LeavePage from './pages/LeavePage'
 import LoginPage from './pages/LoginPage'
+import MeetingRoomPage from './pages/MeetingRoomPage'
 import NotFoundPage from './pages/NotFoundPage'
+import NoticeAdminPage from './pages/NoticeAdminPage'
+import RegulationPage from './pages/RegulationPage'
 
+// 메뉴 목록은 navigation.ts, 화면 연결은 여기서 한다. 화면마다 pages/ 아래 파일 하나를 쓴다.
 export default function App() {
   return (
     <BrowserRouter>
@@ -18,10 +24,16 @@ export default function App() {
         <Route element={<PrivateRoute />}>
           <Route element={<AppLayout />}>
             <Route path="/" element={<HomePage />} />
-            {/* 화면을 만들면 해당 줄을 <Route path="/leaves" element={<LeavePage />} /> 처럼 바꾼다. */}
-            {NAV_ITEMS.filter((item) => item.path !== '/').map((item) => (
-              <Route key={item.path} path={item.path} element={<ComingSoonPage item={item} />} />
-            ))}
+            <Route path="/leaves" element={<LeavePage />} />
+            <Route path="/meeting-rooms" element={<MeetingRoomPage />} />
+            <Route path="/employees" element={<EmployeePage />} />
+            <Route path="/regulations" element={<RegulationPage />} />
+            <Route path="/chat" element={<ChatPage />} />
+
+            <Route element={<AdminRoute />}>
+              <Route path="/admin/departments" element={<DepartmentAdminPage />} />
+              <Route path="/admin/notices" element={<NoticeAdminPage />} />
+            </Route>
           </Route>
         </Route>
 
