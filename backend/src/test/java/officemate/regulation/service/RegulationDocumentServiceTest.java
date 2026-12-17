@@ -10,6 +10,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -25,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -118,6 +120,57 @@ class RegulationDocumentServiceTest {
                     .isEqualTo(RegulationErrorCode.EMPTY_REGULATION_FILE);
             verify(regulationDocumentRepository, never()).save(any());
             verify(regulationVectorService, never()).ingest(any(), any());
+        }
+
+        @Test
+        @DisplayName("같은 이름의 문서를 다시 올리면 새 문서를 적재한 뒤 옛 문서와 그 벡터를 지운다")
+        void reuploadReplacesPreviousDocument() {
+            // given
+            RegulationDocument previous = RegulationDocument.builder()
+                    .fileName("보안_IT_규정.txt")
+                    .category(RegulationCategory.SECURITY_IT)
+                    .build();
+            ReflectionTestUtils.setField(previous, "id", 3L);
+            given(regulationDocumentRepository.findAllByFileName("보안_IT_규정.txt")).willReturn(List.of(previous));
+            given(regulationDocumentRepository.save(any(RegulationDocument.class))).willAnswer(invocation -> {
+                RegulationDocument saved = invocation.getArgument(0);
+                ReflectionTestUtils.setField(saved, "id", 4L);
+                return saved;
+            });
+            MockMultipartFile file = new MockMultipartFile(
+                    "file", "보안_IT_규정.txt", "text/plain", "제1조 (계정과 비밀번호) 바뀐 내용".getBytes());
+
+            // when
+            RegulationDocumentResponse response = regulationDocumentService.upload(file, RegulationCategory.SECURITY_IT);
+
+            // then
+            assertThat(response.id()).isEqualTo(4L);
+            InOrder order = inOrder(regulationVectorService, regulationDocumentRepository);
+            order.verify(regulationVectorService).ingest(any(RegulationDocument.class), eq(file.getResource()));
+            order.verify(regulationVectorService).delete(3L);
+            order.verify(regulationDocumentRepository).delete(previous);
+        }
+
+        @Test
+        @DisplayName("다시 올린 문서의 적재가 실패하면 옛 문서는 지우지 않는다")
+        void reuploadKeepsPreviousWhenIngestFails() {
+            // given
+            RegulationDocument previous = RegulationDocument.builder()
+                    .fileName("보안_IT_규정.txt")
+                    .category(RegulationCategory.SECURITY_IT)
+                    .build();
+            ReflectionTestUtils.setField(previous, "id", 3L);
+            given(regulationDocumentRepository.findAllByFileName("보안_IT_규정.txt")).willReturn(List.of(previous));
+            given(regulationDocumentRepository.save(any(RegulationDocument.class))).willAnswer(invocation -> invocation.getArgument(0));
+            given(regulationVectorService.ingest(any(RegulationDocument.class), any())).willThrow(new IllegalStateException("적재 실패"));
+            MockMultipartFile file = new MockMultipartFile(
+                    "file", "보안_IT_규정.txt", "text/plain", "제1조 (계정과 비밀번호)".getBytes());
+
+            // when & then
+            assertThatThrownBy(() -> regulationDocumentService.upload(file, RegulationCategory.SECURITY_IT))
+                    .isInstanceOf(IllegalStateException.class);
+            verify(regulationVectorService, never()).delete(any());
+            verify(regulationDocumentRepository, never()).delete(any());
         }
 
         @Test

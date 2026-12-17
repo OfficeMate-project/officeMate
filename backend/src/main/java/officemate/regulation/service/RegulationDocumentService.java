@@ -24,6 +24,8 @@ public class RegulationDocumentService {
     // 핵심 규칙: 올리면 목록에 저장하고 PGvector 에 적재한다.
     // 목록을 먼저 저장해 번호를 얻고, 그 번호를 벡터 메타데이터에 넣는다.
     // 적재가 실패하면 예외가 나서 목록 저장도 되돌려진다.
+    // 같은 이름의 문서가 이미 있으면 새 문서를 다 적재한 뒤 옛 문서와 그 벡터를 지운다.
+    // 새 적재가 먼저라서, 적재가 실패하면 옛 문서는 목록에도 PGvector 에도 그대로 남는다.
     @Transactional
     public RegulationDocumentResponse upload(MultipartFile file, RegulationCategory category) {
         if (file == null) {
@@ -32,11 +34,13 @@ public class RegulationDocumentService {
         if (file.isEmpty()) {
             throw new BusinessException(RegulationErrorCode.EMPTY_REGULATION_FILE);
         }
+        List<RegulationDocument> previous = regulationDocumentRepository.findAllByFileName(file.getOriginalFilename());
         RegulationDocument document = regulationDocumentRepository.save(RegulationDocument.builder()
                 .fileName(file.getOriginalFilename())
                 .category(category)
                 .build());
         regulationVectorService.ingest(document, file.getResource());
+        previous.forEach(this::remove);
         return RegulationDocumentResponse.from(document);
     }
 
@@ -46,6 +50,10 @@ public class RegulationDocumentService {
     public void delete(Long id) {
         RegulationDocument document = regulationDocumentRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(RegulationErrorCode.REGULATION_DOCUMENT_NOT_FOUND));
+        remove(document);
+    }
+
+    private void remove(RegulationDocument document) {
         regulationVectorService.delete(document.getId());
         regulationDocumentRepository.delete(document);
     }
