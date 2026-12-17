@@ -1683,6 +1683,185 @@
             },
             "description": "최근에 올린 순"
           }
+        },
+        {
+          "name": "규정 문서 업로드 (관리자)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 새로 만든 id 를 regulationId 변수에 저장해서 다음 요청에서 쓴다.",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set(\"regulationId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "docs/postman/규정_업로드_테스트.txt",
+                  "description": "txt 파일. Postman 에서 파일이 안 잡히면 docs/postman/규정_업로드_테스트.txt 를 직접 고르세요"
+                },
+                {
+                  "key": "category",
+                  "value": "MEETING_ROOM",
+                  "type": "text",
+                  "description": "HR, ORGANIZATION, LEAVE, MEETING_ROOM, SECURITY_IT, WELFARE"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/regulations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "regulations"
+              ]
+            },
+            "description": "201 + Location. 같은 파일 이름이 있으면 바꿔 넣습니다. 실제 규정 파일 대신 테스트 파일을 올리고, 9. 정리에서 지웁니다. PGvector 설정(.env 의 PG_*)이 있어야 합니다.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "규정 문서 업로드 - 파일 없음 400 (관리자)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "category",
+                  "value": "MEETING_ROOM",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/regulations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "regulations"
+              ]
+            },
+            "description": "file 없이 보내면 400 MISSING_REGULATION_FILE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "규정 문서 업로드 - 일반 직원 403",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "category",
+                  "value": "MEETING_ROOM",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/regulations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "regulations"
+              ]
+            },
+            "description": "직원 토큰(accessToken)으로 보내면 403 FORBIDDEN"
+          }
+        },
+        {
+          "name": "규정 검색 테스트",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/regulations/search?question=회의실은 몇 시까지 예약할 수 있어?&category=MEETING_ROOM",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "regulations",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "question",
+                  "value": "회의실은 몇 시까지 예약할 수 있어?"
+                },
+                {
+                  "key": "category",
+                  "value": "MEETING_ROOM"
+                }
+              ]
+            },
+            "description": "질문과 가까운 문단 최대 4개. category 는 빼도 됩니다 (전체에서 검색). score 는 0~1, 클수록 가깝습니다."
+          }
+        },
+        {
+          "name": "규정 검색 - 빈 질문 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/regulations/search?question= ",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "regulations",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "question",
+                  "value": " "
+                }
+              ]
+            },
+            "description": "400 EMPTY_SEARCH_QUESTION"
+          }
         }
       ]
     },
@@ -1696,7 +1875,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/chat/ask?conversationId=user-{{userId}}&question=회의실은 몇 시까지 예약할 수 있어?",
+              "raw": "{{baseUrl}}/api/chat/ask?question=회의실은 몇 시까지 예약할 수 있어?",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1707,16 +1886,12 @@
               ],
               "query": [
                 {
-                  "key": "conversationId",
-                  "value": "user-{{userId}}"
-                },
-                {
                   "key": "question",
                   "value": "회의실은 몇 시까지 예약할 수 있어?"
                 }
               ]
             },
-            "description": "응답은 JSON이 아니라 답변 문자열입니다. 같은 conversationId 로 물으면 앞의 대화를 기억합니다."
+            "description": "응답은 JSON이 아니라 답변 문자열입니다. 로그인한 직원마다 앞의 대화를 기억합니다."
           }
         },
         {
@@ -1725,7 +1900,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/chat/ask?conversationId=user-{{userId}}&question=방금 뭐라고 물어봤지?",
+              "raw": "{{baseUrl}}/api/chat/ask?question=방금 뭐라고 물어봤지?",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1735,10 +1910,6 @@
                 "ask"
               ],
               "query": [
-                {
-                  "key": "conversationId",
-                  "value": "user-{{userId}}"
-                },
                 {
                   "key": "question",
                   "value": "방금 뭐라고 물어봤지?"
@@ -1771,6 +1942,35 @@
               ]
             },
             "description": "위에서 등록한 공지를 지웁니다. 지우면 blockedDate 가 다시 예약 가능해지므로, 회의실 불가 확인을 하려면 등록을 다시 보내세요.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "규정 문서 삭제 (관리자)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/regulations/{{regulationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "regulations",
+                "{{regulationId}}"
+              ]
+            },
+            "description": "위에서 올린 테스트 규정 문서를 지웁니다 (벡터도 함께). 204",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1853,6 +2053,10 @@
     },
     {
       "key": "adminAccessToken",
+      "value": ""
+    },
+    {
+      "key": "regulationId",
       "value": ""
     }
   ],

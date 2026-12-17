@@ -91,7 +91,10 @@
 | 4. 관리자 | GET | `/api/admin/reservations?date=` | 전체 예약 목록 (date 없으면 전체) | 관리자 |
 | | DELETE | `/api/admin/reservations/{id}` | 예약 취소 | 관리자 |
 | 5. 규정 | GET | `/api/regulations` | 규정 문서 목록 (최근에 올린 순) | 로그인 |
-| 6. 챗봇 | GET | `/api/chat/ask?conversationId=&question=` | 챗봇 질문 (같은 대화 id면 앞 대화를 기억) | 로그인 |
+| | POST | `/api/regulations` | 규정 문서 업로드 (txt, 같은 파일 이름이면 바꿔 넣기) | 관리자 |
+| | GET | `/api/regulations/search?question=&category=` | 규정 검색 테스트 (질문과 가까운 문단) | 로그인 |
+| | DELETE | `/api/regulations/{id}` | 규정 문서 삭제 (벡터도 함께 삭제) | 관리자 |
+| 6. 챗봇 | GET | `/api/chat/ask?question=` | 챗봇 질문 (로그인한 직원마다 앞 대화를 기억) | 로그인 |
 
 ### 아직 머지 안 된 API (예정)
 머지되면 아래 형식에 맞춰 3장에 옮깁니다.
@@ -99,7 +102,6 @@
 | 영역 | 메서드 | 경로 | 설명 | 비고 |
 |---|---|---|---|---|
 | 1. 인증 | GET | `/api/users/me` | 내 정보 (`id, email, name, phone, role, annualLeave, departmentName`) | 프런트 `api/auth.ts`가 이 형식을 기대 |
-| 5. 규정 | | | 규정 문서 업로드·삭제, 검색 테스트 | 목록만 머지됨 |
 
 ## 3. 영역별 상세
 
@@ -372,19 +374,56 @@
 ```
 분류(`category`): `HR`(인사), `ORGANIZATION`(조직), `LEAVE`(휴가), `MEETING_ROOM`(회의실), `SECURITY_IT`(보안·IT), `WELFARE`(복리후생)
 
-### 6. AI 챗봇 (담당: 김유진)
+#### 규정 문서 업로드 `POST /api/regulations` (관리자)
+요청은 `multipart/form-data`입니다.
 
-#### 챗봇 질문 `GET /api/chat/ask?conversationId=user-8&question=회의실은 몇 시까지 예약할 수 있어?`
+| 칸 | 필수 | 규칙 |
+|---|---|---|
+| `file` | O | txt 파일. 내용이 비면 안 됨 |
+| `category` | O | 위 분류 값 중 하나 (예: `MEETING_ROOM`) |
+
+응답 201 `RegulationDocumentResponse` (목록과 같은 형식), `Location: /api/regulations/{id}`
+- 파일을 문단(기본 500자)으로 나눠 PGvector에 넣습니다.
+- 같은 파일 이름이 이미 있으면 새 문서로 넣은 뒤 예전 문서와 그 벡터를 지웁니다 (바꿔 넣기).
+- 관리자가 아니면 403 `FORBIDDEN`.
+
+#### 규정 검색 테스트 `GET /api/regulations/search?question=비밀번호는 며칠마다 바꾸나요&category=SECURITY_IT`
 | 파라미터 | 필수 | 규칙 |
 |---|---|---|
-| `conversationId` | O | 대화 id. 같은 값으로 물으면 앞의 대화를 기억합니다 |
+| `question` | O | 비어 있으면 안 됨 |
+| `category` | X | 주면 그 분류 문서에서만 찾음 |
+
+응답 200: 질문과 가까운 문단 최대 4개
+```json
+[{ "documentId": 1, "fileName": "보안_IT_규정.txt", "category": "SECURITY_IT", "categoryLabel": "보안·IT", "content": "제3조 (비밀번호) ...", "score": 0.83 }]
+```
+- `score`는 질문과 가까운 정도입니다 (0~1, 클수록 가까움).
+
+#### 규정 문서 삭제 `DELETE /api/regulations/{id}` (관리자)
+응답 204. 그 문서의 벡터도 함께 지웁니다. 관리자가 아니면 403 `FORBIDDEN`.
+
+#### 5번 에러 코드
+| 코드 | 상태 | 언제 |
+|---|---|---|
+| `REGULATION_DOCUMENT_NOT_FOUND` | 404 | 없는 규정 문서 삭제 |
+| `MISSING_REGULATION_FILE` | 400 | `file` 없이 업로드 |
+| `EMPTY_REGULATION_FILE` | 400 | 내용이 없는 파일 업로드 |
+| `EMPTY_SEARCH_QUESTION` | 400 | 빈 질문으로 검색 |
+
+### 6. AI 챗봇 (담당: 김유진)
+
+#### 챗봇 질문 `GET /api/chat/ask?question=회의실은 몇 시까지 예약할 수 있어?`
+| 파라미터 | 필수 | 규칙 |
+|---|---|---|
 | `question` | O | 300자 이하 |
+
+- 대화 기억은 로그인한 직원마다 따로 합니다. 예전의 `conversationId` 파라미터는 보내도 쓰지 않습니다.
 
 응답 200: JSON이 아니라 **답변 문자열**입니다. `backend/.env`에 `OPENAI_API_KEY`가 있어야 합니다.
 
 ## 4. 테스트용 초기 데이터
 
-앱을 켜면 `DataInitializer`가 넣는 데이터입니다. (`ddl-auto=create`라서 켤 때마다 새로 만들어집니다)
+앱을 켜면 `DataInitializer`가 넣는 데이터입니다. (부서가 하나도 없을 때만 넣습니다. 처음부터 다시 넣으려면 DB를 비우고 켜세요)
 
 | id | 이름 | 이메일 | 권한 |
 |---|---|---|---|
