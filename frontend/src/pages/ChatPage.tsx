@@ -26,9 +26,8 @@ interface Message {
 type HistoryState = 'loading' | 'ready' | 'error'
 
 export default function ChatPage() {
-  const accessToken = useAuthStore((state) => state.accessToken)
-  const myId = useAuthStore((state) => state.myInfo?.id)
-  const accountKey = `${accessToken ?? ''}:${myId ?? ''}`
+  // 로그인할 때마다 토큰이 새로 나오므로 토큰만으로 계정이 바뀐 것을 알 수 있다.
+  const accountKey = useAuthStore((state) => state.accessToken)
 
   const [messages, setMessages] = useState<Message[]>([])
   const [historyState, setHistoryState] = useState<HistoryState>('loading')
@@ -73,9 +72,10 @@ export default function ChatPage() {
   // 처음 들어올 때와 계정이 바뀔 때: 이전 대화를 비우고 이력을 새로 불러온다.
   useEffect(() => {
     generation.current += 1
+    // 이전 세대의 요청은 finally에서 잠금을 풀지 않으므로 여기서 푼다.
+    sendingRef.current = false
     // 계정 전환 시 이전 계정의 대화와 입력을 바로 지워야 해서 effect 안에서 초기화한다.
     /* oxlint-disable react/set-state-in-effect */
-    // 계정 전환 시 이전 계정의 대화와 입력을 바로 지운다.
     setMessages([])
     setInput('')
     setSending(false)
