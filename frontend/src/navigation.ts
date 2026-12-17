@@ -3,7 +3,7 @@ export interface NavItem {
   path: string
   label: string
   description: string
-  // true면 ADMIN에게만 메뉴를 보여 주고, 라우트도 AdminRoute로 막는다.
+  // true면 ADMIN에게만 메뉴를 보여 준다. 라우트는 App.tsx에서 AdminRoute로 따로 막는다.
   adminOnly?: boolean
 }
 

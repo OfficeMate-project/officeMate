@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { useAuthStore, useIsLoggedIn } from '../store/useAuthStore'
+import Card from './Card'
 
 interface FromState {
   from?: string
@@ -19,9 +20,9 @@ export function PublicRoute() {
   return <Navigate to={from && from !== '/login' ? from : '/'} replace />
 }
 
-// 관리자 전용 화면. 내 정보를 받기 전에는 아무것도 그리지 않고, 관리자가 아니면 홈으로 보낸다.
+// 관리자 전용 화면. 내 정보를 받기 전에는 안내만 보여 주고, 관리자가 아니면 홈으로 보낸다.
 export function AdminRoute() {
   const myInfo = useAuthStore((state) => state.myInfo)
-  if (!myInfo) return null
+  if (!myInfo) return <Card>내 정보를 확인하는 중입니다.</Card>
   return myInfo.role === 'ADMIN' ? <Outlet /> : <Navigate to="/" replace />
 }
