@@ -12,7 +12,7 @@
 | 형식 | 요청·응답 모두 JSON (`Content-Type: application/json`) |
 | 날짜·시간 | 날짜 `yyyy-MM-dd` (예: `2026-12-22`), 시간 `HH:mm` (예: `14:00`). 응답의 시간은 `14:00:00`으로 올 수 있음 |
 | 로그인 사용자 | 회원가입·로그인을 뺀 모든 API는 `Authorization: Bearer <accessToken>` 헤더가 있어야 합니다. 토큰은 `POST /api/auth/login`으로 받습니다. 없으면 401 `UNAUTHORIZED`, 깨졌거나 만료되면 401 `INVALID_TOKEN`입니다. `/api/admin/**`는 `ADMIN` 토큰만 들어갑니다 (아니면 403 `FORBIDDEN`) |
-| `X-User-Id` (임시) | 휴가·회의실 API는 아직 `X-User-Id` 헤더로 "누가 요청했는지"를 읽습니다. 토큰과 함께 보내세요. `@CurrentUser`로 바뀌면 이 헤더는 없어집니다. 지금은 빼면 500이 납니다 |
+| `X-User-Id` (임시) | **회의실 API는 더 이상 쓰지 않습니다.** 토큰의 직원으로 요청자를 정하므로 헤더를 보내도 무시됩니다. 휴가 API는 아직 `X-User-Id` 헤더로 "누가 요청했는지"를 읽으니 토큰과 함께 보내세요(빼면 400 `INVALID_INPUT` "필수 헤더가 없습니다: X-User-Id"). `@CurrentUser`로 바뀌면 이 헤더는 없어집니다 |
 | 권한 표기 | 공개 = 로그인 없이, 로그인 = 로그인 사용자, 관리자 = `ADMIN`만, 부서장 = 그 부서의 부서장만, 본인 = 그 데이터를 만든 사람만 |
 | 실행 조건 | 휴가 API는 서버를 `local-leave-test` 프로필로 켜야 열립니다 (예: `.\gradlew.bat bootRun --args='--spring.profiles.active=local-leave-test'`). 챗봇은 `backend/.env`에 `OPENAI_API_KEY`가 있어야 답합니다 |
 
@@ -26,7 +26,7 @@
 | 401 Unauthorized | 로그인 안 함 (토큰 없음, 깨진 토큰, 만료된 토큰, 로그인 실패) |
 | 403 Forbidden | 권한 없음 (관리자 전용, 부서장 전용, 남의 예약·휴가) |
 | 404 Not Found | 대상이 없음 |
-| 409 Conflict | 현재 상태와 충돌 (중복, 시간 겹침, 이미 취소됨) |
+| 409 Conflict | 현재 상태와 충돌 (중복, 시간 겹침, 이미 취소됨, 동시 수정) |
 
 ### 에러 응답 형식 (모든 API 공통)
 ```json
@@ -44,11 +44,12 @@
 ### 공통 에러 코드
 | 코드 | 상태 | 내용 |
 |---|---|---|
-| `INVALID_INPUT` | 400 | 입력값이 올바르지 않음 (`@Valid` 실패) |
+| `INVALID_INPUT` | 400 | 입력값이 올바르지 않음 (`@Valid` 실패, 필수 헤더·쿼리 파라미터 누락. 예: `date` 없이 빈 회의실 검색) |
 | `INVALID_TYPE` | 400 | 값의 형식이 틀림 (예: 날짜 자리에 문자) |
 | `INVALID_REQUEST_BODY` | 400 | 요청 본문을 읽을 수 없음 (JSON 오류, 없는 enum 값) |
 | `RESOURCE_NOT_FOUND` | 404 | 없는 주소 |
 | `METHOD_NOT_ALLOWED` | 405 | 지원하지 않는 HTTP 메서드 |
+| `CONCURRENT_MODIFICATION` | 409 | 다른 요청이 먼저 같은 데이터를 바꿈. 다시 시도 |
 | `INTERNAL_SERVER_ERROR` | 500 | 서버 오류 |
 | `UNAUTHORIZED` | 401 | 토큰 없이 로그인이 필요한 API를 부름 |
 | `INVALID_TOKEN` | 401 | 토큰이 깨졌거나 만료됨. 다시 로그인 |
@@ -137,7 +138,7 @@
 { "accessToken": "eyJhbGciOiJIUzI1NiJ9..." }
 ```
 - 토큰은 HS256 JWT입니다. 내용은 `sub`(직원 id), `role`(`USER`/`ADMIN`), `exp`(만료, 기본 1시간)입니다.
-- 이후 요청에는 `Authorization: Bearer <accessToken>` 헤더를 붙입니다. 휴가·회의실 API는 당분간 `X-User-Id`도 함께 보냅니다 (1. 공통 규칙 참고).
+- 이후 요청에는 `Authorization: Bearer <accessToken>` 헤더를 붙입니다. 휴가 API는 당분간 `X-User-Id`도 함께 보냅니다. 회의실 API는 토큰만 있으면 됩니다 (1. 공통 규칙 참고).
 - 이메일이 없을 때와 비밀번호가 틀릴 때 같은 401 `INVALID_CREDENTIALS`를 돌려줍니다. 어떤 이메일이 가입됐는지 알 수 없게 하려는 것입니다.
 - 서버 설정: `backend/.env`에 `JWT_SECRET`(32자 이상)을 넣습니다. 비워 두면 서버를 켤 때마다 임시 키를 써서, 재시작하면 다시 로그인해야 합니다.
 
