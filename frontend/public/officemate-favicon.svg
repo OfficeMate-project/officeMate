@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title desc">
+  <title id="title">OfficeMate favicon</title>
+  <desc id="desc">OfficeMate: an O-shaped chat bubble around an M whose rising diagonal signifies an approval check.</desc>
+  <rect id="app-icon-background" width="96" height="96" rx="21" fill="#182642"/>
+  <g id="om-symbol" transform="translate(10 10) scale(0.79)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- O = Office + chat bubble -->
+    <path id="o-chat-bubble" d="M 76 64 L 84 81 L 65 76 C 59 79.2 52 81 45 81 C 25.67 81 10 65.33 10 46 C 10 26.67 25.67 11 45 11 C 64.33 11 80 26.67 80 46 C 80 52.6 78.6 58.8 76 64 Z" stroke="#FFFFFF" stroke-width="7.5"/>
+    <!-- M = Mate. Navy/white stems and the descending stroke are separate from the green rising stroke; there is no duplicate rising diagonal. -->
+    <path id="m-letter" d="M 29 59 V 35 L 45 51 M 61 32 V 59" stroke="#FFFFFF" stroke-width="8.5"/>
+    <!-- Approval accent: exact valley (45,51) to upper-right vertex (61,32). -->
+    <path id="approval-accent" d="M 45 51 L 61 32" stroke="#21AA94" stroke-width="8.5"/>
+  </g>
+</svg>
