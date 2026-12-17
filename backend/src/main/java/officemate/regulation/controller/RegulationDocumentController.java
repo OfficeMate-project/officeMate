@@ -34,9 +34,10 @@ public class RegulationDocumentController {
     // 규정 문서 업로드 → 201 Created + Location 헤더
     // 요청은 multipart/form-data: file(txt 파일), category(HR, LEAVE ...)
     // 관리자만 올릴 수 있다. 관리자가 아니면 403 FORBIDDEN
+    // file 을 빼고 보내면 Service 가 400 MISSING_REGULATION_FILE 로 막는다 (required = false 라서 500 이 나지 않는다)
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<RegulationDocumentResponse> upload(@RequestPart("file") MultipartFile file,
+    public ResponseEntity<RegulationDocumentResponse> upload(@RequestPart(value = "file", required = false) MultipartFile file,
                                                              @RequestParam("category") RegulationCategory category) {
         RegulationDocumentResponse response = regulationDocumentService.upload(file, category);
         return ResponseEntity.created(URI.create("/api/regulations/" + response.id()))
