@@ -18,6 +18,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -38,6 +39,45 @@ class RegulationDocumentServiceTest {
 
     @InjectMocks
     private RegulationDocumentService regulationDocumentService;
+
+    @Nested
+    @DisplayName("규정 문서 삭제 (핵심 규칙: 삭제하면 벡터도 삭제)")
+    class Delete {
+
+        @Test
+        @DisplayName("문서를 지우면 그 문서의 벡터도 지운다")
+        void deleteRemovesDocumentAndVectors() {
+            // given
+            RegulationDocument document = RegulationDocument.builder()
+                    .fileName("보안_IT_규정.txt")
+                    .category(RegulationCategory.SECURITY_IT)
+                    .build();
+            ReflectionTestUtils.setField(document, "id", 3L);
+            given(regulationDocumentRepository.findById(3L)).willReturn(Optional.of(document));
+
+            // when
+            regulationDocumentService.delete(3L);
+
+            // then
+            verify(regulationVectorService).delete(3L);
+            verify(regulationDocumentRepository).delete(document);
+        }
+
+        @Test
+        @DisplayName("없는 문서를 지우려 하면 404이고, 벡터도 지우지 않는다")
+        void deleteMissingDocument() {
+            // given
+            given(regulationDocumentRepository.findById(99L)).willReturn(Optional.empty());
+
+            // when & then
+            assertThatThrownBy(() -> regulationDocumentService.delete(99L))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(RegulationErrorCode.REGULATION_DOCUMENT_NOT_FOUND);
+            verify(regulationVectorService, never()).delete(any());
+            verify(regulationDocumentRepository, never()).delete(any());
+        }
+    }
 
     @Nested
     @DisplayName("규정 문서 업로드 (핵심 규칙: 올리면 목록에 저장하고 PGvector 에 적재)")
