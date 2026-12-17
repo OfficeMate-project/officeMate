@@ -1,0 +1,64 @@
+.employee-page__search {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-4);
+  align-items: end;
+}
+
+.employee-page__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.employee-page__contact {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  background-color: var(--color-primary-subtle);
+}
+
+.employee-page__result {
+  margin-top: var(--space-4);
+}
+
+.employee-page__count {
+  margin: 0 0 var(--space-3);
+  font-size: 14px;
+  color: var(--color-text-sub);
+}
+
+.employee-page__empty,
+.employee-page__error {
+  margin: 0;
+  text-align: center;
+  color: var(--color-text-sub);
+}
+
+.employee-page__error {
+  color: var(--color-danger);
+}
+
+.employee-page__table-wrap {
+  overflow-x: auto;
+}
+
+.employee-page__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.employee-page__table th,
+.employee-page__table td {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.employee-page__table th {
+  font-weight: 600;
+  color: var(--color-text-sub);
+  background-color: var(--color-bg);
+}

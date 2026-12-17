@@ -1,0 +1,115 @@
+.department-admin__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.department-admin__title {
+  margin: 0 0 var(--space-4);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.department-admin__form .department-admin__title {
+  margin: 0;
+}
+
+.department-admin__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+
+.department-admin__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.department-admin__feedback {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  background-color: var(--color-primary-subtle);
+}
+
+.department-admin__feedback--error {
+  color: var(--color-danger);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-danger);
+}
+
+.department-admin__list,
+.department-admin__members {
+  margin-top: var(--space-4);
+}
+
+.department-admin__members-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.department-admin__manager {
+  margin-left: var(--space-3);
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-text-sub);
+}
+
+.department-admin__empty {
+  margin: 0;
+  text-align: center;
+  color: var(--color-text-sub);
+}
+
+.department-admin__table-wrap {
+  overflow-x: auto;
+}
+
+.department-admin__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.department-admin__table th,
+.department-admin__table td {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.department-admin__table th {
+  font-weight: 600;
+  color: var(--color-text-sub);
+  background-color: var(--color-bg);
+}
+
+.department-admin__row--selected td {
+  background-color: var(--color-primary-subtle);
+}
+
+/* td를 flex로 바꾸면 표 칸이 어긋나서 인라인 배치와 여백으로 줄을 맞춘다. */
+.department-admin__table td.department-admin__row-actions {
+  text-align: right;
+}
+
+.department-admin__row-actions > * + * {
+  margin-left: var(--space-2);
+}
+
+.department-admin__danger {
+  color: var(--color-danger);
+}
+
+.department-admin__badge {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-primary);
+  background-color: var(--color-primary-subtle);
+}

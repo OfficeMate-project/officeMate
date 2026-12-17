@@ -1,0 +1,143 @@
+.notice-admin__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.notice-admin__title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.notice-admin__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+
+.notice-admin__counter {
+  font-weight: 400;
+  color: var(--color-text-sub);
+}
+
+/* text-field__input은 한 줄 입력 높이라 여러 줄에 맞게 덮어쓴다. */
+.notice-admin__textarea {
+  height: auto;
+  padding: var(--space-3);
+  resize: vertical;
+}
+
+.notice-admin__checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+}
+
+.notice-admin__check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 14px;
+}
+
+.notice-admin__feedback {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  background-color: var(--color-primary-subtle);
+}
+
+.notice-admin__feedback--error {
+  color: var(--color-danger);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-danger);
+}
+
+.notice-admin__list {
+  margin-top: var(--space-4);
+}
+
+.notice-admin__list-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.notice-admin__filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.notice-admin__filter .text-field__input {
+  height: 40px;
+}
+
+.notice-admin__empty {
+  margin: 0;
+  text-align: center;
+  color: var(--color-text-sub);
+}
+
+.notice-admin__table-wrap {
+  overflow-x: auto;
+}
+
+.notice-admin__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.notice-admin__table th,
+.notice-admin__table td {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.notice-admin__table th {
+  font-weight: 600;
+  color: var(--color-text-sub);
+  background-color: var(--color-bg);
+}
+
+.notice-admin__nowrap {
+  white-space: nowrap;
+}
+
+.notice-admin__content {
+  min-width: 200px;
+  white-space: pre-wrap;
+  color: var(--color-text-sub);
+}
+
+/* 지난 공지는 흐리게 둔다. 삭제는 그대로 할 수 있다. */
+.notice-admin__row--past td {
+  color: var(--color-text-sub);
+}
+
+.notice-admin__badge {
+  display: inline-block;
+  margin-right: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-danger);
+  background-color: var(--color-bg);
+}
+
+.notice-admin__table td.notice-admin__actions {
+  text-align: right;
+}
+
+.notice-admin__danger {
+  color: var(--color-danger);
+}
