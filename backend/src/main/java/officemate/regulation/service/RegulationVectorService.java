@@ -67,6 +67,11 @@ public class RegulationVectorService {
         return vectorStore.similaritySearch(request.build());
     }
 
+    // 한 문서의 조각을 모두 지운다. 적재할 때 붙인 문서 번호 메타데이터로 찾는다.
+    public void delete(Long documentId) {
+        vectorStore.delete(new FilterExpressionBuilder().eq(DOCUMENT_ID_KEY, documentId).build());
+    }
+
     // 메타데이터는 잘린 조각에 그대로 이어진다.
     private List<Document> split(List<Document> documents) {
         TokenTextSplitter splitter = TokenTextSplitter.builder()

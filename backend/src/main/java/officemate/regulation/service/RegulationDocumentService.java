@@ -37,6 +37,16 @@ public class RegulationDocumentService {
         return RegulationDocumentResponse.from(document);
     }
 
+    // 핵심 규칙: 삭제하면 그 문서의 벡터도 삭제한다.
+    // 벡터를 먼저 지우고 목록에서 지운다. 벡터 삭제가 실패하면 예외가 나서 목록 삭제도 되돌려진다.
+    @Transactional
+    public void delete(Long id) {
+        RegulationDocument document = regulationDocumentRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(RegulationErrorCode.REGULATION_DOCUMENT_NOT_FOUND));
+        regulationVectorService.delete(document.getId());
+        regulationDocumentRepository.delete(document);
+    }
+
     public List<RegulationDocumentResponse> findAll() {
         return regulationDocumentRepository.findAllByOrderByUploadedAtDesc().stream()
                 .map(RegulationDocumentResponse::from)

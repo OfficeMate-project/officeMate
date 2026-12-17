@@ -79,6 +79,26 @@ class RegulationVectorServiceTest {
     }
 
     @Nested
+    @DisplayName("규정 문서 벡터 삭제 (핵심 규칙: 삭제하면 벡터도 삭제)")
+    class Delete {
+
+        @Test
+        @DisplayName("문서 번호 메타데이터가 같은 조각을 모두 지운다")
+        void deleteByDocumentId() {
+            // given
+            RegulationVectorService regulationVectorService =
+                    new RegulationVectorService(vectorStore, CHUNK_SIZE, SEARCH_TOP_K);
+
+            // when
+            regulationVectorService.delete(3L);
+
+            // then
+            verify(vectorStore).delete(new FilterExpressionBuilder()
+                    .eq(RegulationVectorService.DOCUMENT_ID_KEY, 3L).build());
+        }
+    }
+
+    @Nested
     @DisplayName("규정 문서 적재 (핵심 규칙: 분류 메타데이터)")
     class Ingest {
 
