@@ -125,14 +125,17 @@ export default function MeetingRoomPage() {
     fetchMeetingRooms()
       .then(setRooms)
       .catch((e) => setError(getErrorMessage(e)))
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadMine()
   }, [loadMine])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadStatus(statusDate)
   }, [statusDate, loadStatus])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (isAdmin) void loadAll(adminDate)
   }, [isAdmin, adminDate, loadAll])
 
