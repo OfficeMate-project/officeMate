@@ -119,6 +119,18 @@ class RegulationDocumentServiceTest {
             verify(regulationDocumentRepository, never()).save(any());
             verify(regulationVectorService, never()).ingest(any(), any());
         }
+
+        @Test
+        @DisplayName("파일을 빼고 보내면 400이고, 저장도 적재도 하지 않는다")
+        void uploadWithoutFile() {
+            // when & then
+            assertThatThrownBy(() -> regulationDocumentService.upload(null, RegulationCategory.HR))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(RegulationErrorCode.MISSING_REGULATION_FILE);
+            verify(regulationDocumentRepository, never()).save(any());
+            verify(regulationVectorService, never()).ingest(any(), any());
+        }
     }
 
     @Nested

@@ -26,6 +26,9 @@ public class RegulationDocumentService {
     // 적재가 실패하면 예외가 나서 목록 저장도 되돌려진다.
     @Transactional
     public RegulationDocumentResponse upload(MultipartFile file, RegulationCategory category) {
+        if (file == null) {
+            throw new BusinessException(RegulationErrorCode.MISSING_REGULATION_FILE);
+        }
         if (file.isEmpty()) {
             throw new BusinessException(RegulationErrorCode.EMPTY_REGULATION_FILE);
         }
