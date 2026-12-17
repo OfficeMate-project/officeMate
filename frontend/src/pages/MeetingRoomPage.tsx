@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import {
   cancelReservation,
   cancelReservationByAdmin,
@@ -22,7 +22,13 @@ import TextField from '../components/TextField'
 import { useIsAdmin } from '../store/useAuthStore'
 import MeetingRoomReservationTable from './meeting-room/MeetingRoomReservationTable'
 import MeetingRoomTimeline from './meeting-room/MeetingRoomTimeline'
-import { END_OPTIONS, START_OPTIONS, todayText, trimSeconds } from './meeting-room/time'
+import {
+  defaultSlot,
+  END_OPTIONS,
+  START_OPTIONS,
+  todayText,
+  trimSeconds,
+} from './meeting-room/time'
 import './MeetingRoomPage.css'
 
 const REASON_MAX = 200
@@ -66,25 +72,20 @@ export default function MeetingRoomPage() {
   const [status, setStatus] = useState<RoomStatus | null>(null)
 
   // 빈 회의실 검색
-  const [search, setSearch] = useState({
-    date: todayText(),
-    startTime: '09:00',
-    endTime: '10:00',
-    attendees: '1',
-  })
+  const [search, setSearch] = useState(() => ({ ...defaultSlot(), attendees: '1' }))
+  // 결과의 "예약" 버튼은 검색했던 조건으로 폼을 채운다(검색 뒤 바꾼 값이 아니라).
+  const [searchedQuery, setSearchedQuery] = useState(search)
   const [available, setAvailable] = useState<MeetingRoom[] | null>(null)
   const [searchedBlocked, setSearchedBlocked] = useState(false)
   const [searchError, setSearchError] = useState('')
 
   // 예약 폼 (editingId가 있으면 변경)
-  const [form, setForm] = useState<FormValues>({
+  const [form, setForm] = useState<FormValues>(() => ({
+    ...defaultSlot(),
     meetingRoom: '',
-    date: todayText(),
-    startTime: '09:00',
-    endTime: '10:00',
     attendees: '1',
     reason: '',
-  })
+  }))
   const [editingId, setEditingId] = useState<number | null>(null)
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -102,11 +103,18 @@ export default function MeetingRoomPage() {
     }
   }, [])
 
+  // 날짜를 빠르게 바꾸면 늦게 온 이전 날짜 응답을 버린다.
+  const latestStatusDate = useRef('')
   const loadStatus = useCallback(async (date: string) => {
     if (!date) return
+    latestStatusDate.current = date
     try {
-      setStatus(await fetchRoomStatus(date))
+      const result = await fetchRoomStatus(date)
+      if (latestStatusDate.current !== date) return
+      setStatus(result)
+      setError('')
     } catch (e) {
+      if (latestStatusDate.current !== date) return
       setStatus(null)
       setError(getErrorMessage(e))
     }
@@ -158,6 +166,7 @@ export default function MeetingRoomPage() {
         fetchRoomStatus(search.date),
       ])
       setSearchedBlocked(dayStatus.blockedByNotice)
+      setSearchedQuery(search)
       setAvailable(result)
     } catch (e) {
       setSearchError(getErrorMessage(e))
@@ -167,7 +176,7 @@ export default function MeetingRoomPage() {
   function fillForm(room: MeetingRoom) {
     setEditingId(null)
     setFormError('')
-    setForm({ ...search, meetingRoom: room.code, reason: '' })
+    setForm({ ...searchedQuery, meetingRoom: room.code, reason: '' })
     document.getElementById('meeting-room-form')?.scrollIntoView({ behavior: 'smooth' })
   }
 

@@ -32,10 +32,26 @@ export const END_OPTIONS = range(OPEN_MINUTES + STEP, CLOSE_MINUTES)
 
 // 날짜 입력칸에 쓰는 로컬 기준 yyyy-MM-dd (toISOString은 UTC라 하루 어긋날 수 있다).
 export function todayText() {
-  const now = new Date()
+  return dateText(new Date())
+}
+
+function dateText(now: Date) {
   const month = String(now.getMonth() + 1).padStart(2, '0')
   const day = String(now.getDate()).padStart(2, '0')
   return `${now.getFullYear()}-${month}-${day}`
+}
+
+// 폼 기본값: 지금 이후 첫 30분 칸부터 1시간. 오늘 운영이 끝났으면 다음 날 09:00.
+// 백엔드는 지난 시간을 400 PAST_RESERVATION_TIME으로 막으므로 기본값부터 지난 시간이면 안 된다.
+export function defaultSlot() {
+  const now = new Date()
+  let start = Math.ceil((now.getHours() * 60 + now.getMinutes()) / STEP) * STEP
+  if (start < OPEN_MINUTES) start = OPEN_MINUTES
+  if (start + 60 > CLOSE_MINUTES) {
+    now.setDate(now.getDate() + 1)
+    start = OPEN_MINUTES
+  }
+  return { date: dateText(now), startTime: toTimeText(start), endTime: toTimeText(start + 60) }
 }
 
 // 변경·취소는 RESERVED이면서 아직 시작 전인 예약만 가능하다(백엔드 hasStarted와 같은 기준).
