@@ -14,9 +14,7 @@ import java.util.List;
 /**
  * 2번 조직·직원 영역: 직원 검색 API
  *
- * [Spring Security 담당자(1번 최인하) 확인 요청]
- * 로그인 사용자만 조회할 수 있어야 합니다. (관리자 전용 아님)
- * SecurityConfig 에서 /api/employees/** 를 authenticated() 로 설정해 주세요.
+ * 권한: 로그인 사용자 누구나 (관리자 전용 아님). 로그인은 1번 SecurityConfig 가 확인한다.
  */
 @RestController
 @RequestMapping("/api/employees")
