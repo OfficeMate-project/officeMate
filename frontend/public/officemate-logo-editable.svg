@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 266.84 64" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 269.84 64" role="img" aria-labelledby="title desc">
   <title id="title">OfficeMate</title>
   <desc id="desc">OfficeMate: an O-shaped chat bubble around an M whose rising diagonal signifies an approval check.</desc>
-  <g id="om-symbol" transform="translate(0 0) scale(0.666667)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <g id="om-symbol" transform="translate(0 0) scale(0.25)" fill="none" stroke-linecap="round" stroke-linejoin="round">
     <!-- O = Office + chat bubble -->
-    <path id="o-chat-bubble" d="M 76 64 L 84 81 L 65 76 C 59 79.2 52 81 45 81 C 25.67 81 10 65.33 10 46 C 10 26.67 25.67 11 45 11 C 64.33 11 80 26.67 80 46 C 80 52.6 78.6 58.8 76 64 Z" stroke="#182642" stroke-width="7.5"/>
-    <!-- M = Mate. Navy/white stems and the descending stroke are separate from the green rising stroke; there is no duplicate rising diagonal. -->
-    <path id="m-letter" d="M 29 59 V 35 L 45 51 M 61 32 V 59" stroke="#182642" stroke-width="8.5"/>
-    <!-- Approval accent: exact valley (45,51) to upper-right vertex (61,32). -->
-    <path id="approval-accent" d="M 45 51 L 61 32" stroke="#21AA94" stroke-width="8.5"/>
+    <path id="o-chat-bubble" d="M 208 195 L 222 229 L 180 219 C 164 228 146 233 127 233 C 69 233 22 186 22 128 C 22 70 69 22 127 22 C 185 22 232 70 232 128 C 232 153 223 176 208 195 Z" stroke="#182642" stroke-width="24"/>
+    <!-- Layer 1: right stem, behind the green upward diagonal. -->
+    <path id="m-right-stem" d="M 175 88 V 169" stroke="#182642" stroke-width="26"/>
+    <!-- Layer 2: approval accent extends from the exact valley to the upper-right vertex. -->
+    <path id="approval-accent" d="M 125 143 L 175 88" stroke="#21AA94" stroke-width="26"/>
+    <!-- Layer 3: left stem and descending diagonal. Its rounded valley covers the green endpoint, as in the original design. -->
+    <path id="m-left-stroke" d="M 78 169 V 98 L 125 143" stroke="#182642" stroke-width="26"/>
   </g>
   <!-- Wordmark font: Inter Bold (700). Live text; Inter Bold should be installed for the intended appearance. -->
-  <text id="wordmark" x="64.0" y="44.5" font-family="Inter, Arial, sans-serif" font-size="36" font-weight="700" letter-spacing="0">
+  <text id="wordmark" x="67.0" y="44.5" font-family="Inter, Arial, sans-serif" font-size="36" font-weight="700" letter-spacing="0">
     <tspan id="office-text" fill="#182642">Office</tspan><tspan id="mate-text" fill="#3658D4">Mate</tspan>
   </text>
 </svg>
