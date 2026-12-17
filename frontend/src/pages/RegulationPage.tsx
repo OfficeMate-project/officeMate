@@ -100,16 +100,18 @@ export default function RegulationPage() {
     }
   }
 
-  const handleDelete = async (document: RegulationDocument) => {
+  const handleDelete = async (target: RegulationDocument) => {
     if (
       !window.confirm(
-        `"${document.fileName}" 문서를 삭제할까요?\n검색에서도 더 이상 나오지 않습니다.`,
+        `"${target.fileName}" 문서를 삭제할까요?\n검색에서도 더 이상 나오지 않습니다.`,
       )
     )
       return
-    setDeletingId(document.id)
+    setDeletingId(target.id)
     try {
-      await deleteRegulation(document.id)
+      await deleteRegulation(target.id)
+      // 지운 문서의 조각이 이전 검색 결과에 남아 보이지 않게 한다.
+      setResults((prev) => prev && prev.filter((result) => result.documentId !== target.id))
       await loadDocuments()
     } catch (error) {
       setListError(getErrorMessage(error, '문서를 삭제하지 못했습니다.'))
@@ -211,19 +213,19 @@ export default function RegulationPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {documents.map((document) => (
-                    <tr key={document.id}>
-                      <td>{document.fileName}</td>
-                      <td>{document.categoryLabel}</td>
-                      <td>{formatDateTime(document.uploadedAt)}</td>
+                  {documents.map((doc) => (
+                    <tr key={doc.id}>
+                      <td>{doc.fileName}</td>
+                      <td>{doc.categoryLabel}</td>
+                      <td>{formatDateTime(doc.uploadedAt)}</td>
                       {isAdmin && (
                         <td className="regulation-page__actions">
                           <Button
                             variant="secondary"
-                            disabled={deletingId === document.id}
-                            onClick={() => handleDelete(document)}
+                            disabled={deletingId === doc.id}
+                            onClick={() => handleDelete(doc)}
                           >
-                            {deletingId === document.id ? '삭제 중…' : '삭제'}
+                            {deletingId === doc.id ? '삭제 중…' : '삭제'}
                           </Button>
                         </td>
                       )}

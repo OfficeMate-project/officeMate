@@ -20,7 +20,7 @@
 .regulation-page__field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .regulation-page__field--grow {
@@ -34,6 +34,7 @@
 
 .regulation-page__select,
 .regulation-page__file {
+  min-height: 44px;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
