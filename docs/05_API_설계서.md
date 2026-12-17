@@ -11,7 +11,8 @@
 | 기본 주소 | 로컬 `http://localhost:8080`, 모든 API는 `/api`로 시작 |
 | 형식 | 요청·응답 모두 JSON (`Content-Type: application/json`) |
 | 날짜·시간 | 날짜 `yyyy-MM-dd` (예: `2026-12-22`), 시간 `HH:mm` (예: `14:00`). 응답의 시간은 `14:00:00`으로 올 수 있음 |
-| 로그인 사용자 | **임시:** Security 전까지 휴가·회의실 API는 `X-User-Id` 헤더로 사용자 id를 받습니다. 1번 인증이 머지되면 `Authorization: Bearer <토큰>`으로 바뀝니다. 지금은 헤더를 빼면 500이 납니다 |
+| 로그인 사용자 | 회원가입·로그인을 뺀 모든 API는 `Authorization: Bearer <accessToken>` 헤더가 있어야 합니다. 토큰은 `POST /api/auth/login`으로 받습니다. 없으면 401 `UNAUTHORIZED`, 깨졌거나 만료되면 401 `INVALID_TOKEN`입니다. `/api/admin/**`는 `ADMIN` 토큰만 들어갑니다 (아니면 403 `FORBIDDEN`) |
+| `X-User-Id` (임시) | 휴가·회의실 API는 아직 `X-User-Id` 헤더로 "누가 요청했는지"를 읽습니다. 토큰과 함께 보내세요. `@CurrentUser`로 바뀌면 이 헤더는 없어집니다. 지금은 빼면 500이 납니다 |
 | 권한 표기 | 공개 = 로그인 없이, 로그인 = 로그인 사용자, 관리자 = `ADMIN`만, 부서장 = 그 부서의 부서장만, 본인 = 그 데이터를 만든 사람만 |
 | 실행 조건 | 휴가 API는 서버를 `local-leave-test` 프로필로 켜야 열립니다 (예: `.\gradlew.bat bootRun --args='--spring.profiles.active=local-leave-test'`). 챗봇은 `backend/.env`에 `OPENAI_API_KEY`가 있어야 답합니다 |
 
@@ -22,6 +23,7 @@
 | 201 Created | 생성 성공. `Location` 헤더에 새 자원 주소 |
 | 204 No Content | 삭제·취소 성공 (본문 없음) |
 | 400 Bad Request | 입력값 검증 실패, 규칙 위반 (예: 운영 시간 밖) |
+| 401 Unauthorized | 로그인 안 함 (토큰 없음, 깨진 토큰, 만료된 토큰, 로그인 실패) |
 | 403 Forbidden | 권한 없음 (관리자 전용, 부서장 전용, 남의 예약·휴가) |
 | 404 Not Found | 대상이 없음 |
 | 409 Conflict | 현재 상태와 충돌 (중복, 시간 겹침, 이미 취소됨) |
@@ -48,6 +50,9 @@
 | `RESOURCE_NOT_FOUND` | 404 | 없는 주소 |
 | `METHOD_NOT_ALLOWED` | 405 | 지원하지 않는 HTTP 메서드 |
 | `INTERNAL_SERVER_ERROR` | 500 | 서버 오류 |
+| `UNAUTHORIZED` | 401 | 토큰 없이 로그인이 필요한 API를 부름 |
+| `INVALID_TOKEN` | 401 | 토큰이 깨졌거나 만료됨. 다시 로그인 |
+| `FORBIDDEN` | 403 | 권한이 없음 (예: 일반 직원이 관리자 API를 부름) |
 | `USER_NOT_FOUND` | 404 | 직원을 찾을 수 없음 |
 
 ## 2. API 목록
@@ -132,7 +137,7 @@
 { "accessToken": "eyJhbGciOiJIUzI1NiJ9..." }
 ```
 - 토큰은 HS256 JWT입니다. 내용은 `sub`(직원 id), `role`(`USER`/`ADMIN`), `exp`(만료, 기본 1시간)입니다.
-- 이후 요청에는 `Authorization: Bearer <accessToken>` 헤더를 붙입니다. (JWT 필터가 머지되기 전까지는 기존 `X-User-Id` 헤더를 그대로 씁니다)
+- 이후 요청에는 `Authorization: Bearer <accessToken>` 헤더를 붙입니다. 휴가·회의실 API는 당분간 `X-User-Id`도 함께 보냅니다 (1. 공통 규칙 참고).
 - 이메일이 없을 때와 비밀번호가 틀릴 때 같은 401 `INVALID_CREDENTIALS`를 돌려줍니다. 어떤 이메일이 가입됐는지 알 수 없게 하려는 것입니다.
 - 서버 설정: `backend/.env`에 `JWT_SECRET`(32자 이상)을 넣습니다. 비워 두면 서버를 켤 때마다 임시 키를 써서, 재시작하면 다시 로그인해야 합니다.
 
@@ -388,5 +393,7 @@
 
 - 나머지 직원과 부서는 `global/runner/DataInitializer.java`를 보세요.
 - Postman 컬렉션의 변수 `userId`(8), `managerId`(6), `adminId`(1)가 이 세 명입니다.
+- 모든 직원의 비밀번호는 `password1234`입니다.
+- Postman은 먼저 "1. 인증" 폴더의 `로그인 (샘플 직원)`과 `로그인 (관리자)`를 보내세요. 받은 토큰이 `accessToken`, `adminAccessToken` 변수에 저장되고, 다른 요청에 자동으로 붙습니다. 이름에 `(관리자)`가 붙은 요청은 관리자 토큰을 씁니다. 토큰은 1시간 뒤 만료되니 401 `INVALID_TOKEN`이 나면 다시 로그인하세요.
 - 12/24 "종무식 안내" 공지가 들어 있습니다 (휴가 불가, 회의실 예약은 가능).
 - `ddl-auto=update`라서 서버를 껐다 켜도 데이터가 남습니다.
