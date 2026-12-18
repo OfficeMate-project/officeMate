@@ -75,12 +75,6 @@ export default function LoginPage() {
         </Button>
 
         <p className="login-page__footer">계정이 없으면 관리자에게 문의하세요.</p>
-
-        {import.meta.env.DEV && (
-          <Button variant="secondary" fullWidth onClick={() => saveToken('dev-token')}>
-            개발용 임시 로그인
-          </Button>
-        )}
       </form>
     </main>
   )

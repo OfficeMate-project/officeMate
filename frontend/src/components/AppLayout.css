@@ -28,6 +28,10 @@
   font-weight: 600;
 }
 
+.app-layout__error {
+  color: var(--color-danger);
+}
+
 .app-layout__body {
   display: flex;
   flex: 1;

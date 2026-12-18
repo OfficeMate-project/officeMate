@@ -1,14 +1,15 @@
 import { Link } from 'react-router'
 import Card from '../components/Card'
 import PageHeader from '../components/PageHeader'
-import { NAV_ITEMS } from '../navigation'
-import { useAuthStore } from '../store/useAuthStore'
+import { visibleNavItems } from '../navigation'
+import { useAuthStore, useIsAdmin } from '../store/useAuthStore'
 import './HomePage.css'
 
 const ROLE_LABEL = { USER: '직원', ADMIN: '관리자' } as const
 
 export default function HomePage() {
   const myInfo = useAuthStore((state) => state.myInfo)
+  const isAdmin = useIsAdmin()
 
   const summary = [
     { label: '올해 연차', value: myInfo ? `${myInfo.annualLeave}일` : '-' },
@@ -34,12 +35,14 @@ export default function HomePage() {
 
       <h2 className="home-page__section-title">바로가기</h2>
       <div className="home-page__shortcuts">
-        {NAV_ITEMS.filter((item) => item.path !== '/').map((item) => (
-          <Link key={item.path} to={item.path} className="home-page__shortcut">
-            <span className="home-page__shortcut-title">{item.label}</span>
-            <span className="home-page__shortcut-description">{item.description}</span>
-          </Link>
-        ))}
+        {visibleNavItems(isAdmin)
+          .filter((item) => item.path !== '/')
+          .map((item) => (
+            <Link key={item.path} to={item.path} className="home-page__shortcut">
+              <span className="home-page__shortcut-title">{item.label}</span>
+              <span className="home-page__shortcut-description">{item.description}</span>
+            </Link>
+          ))}
       </div>
     </>
   )
