@@ -1,6 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { getErrorMessage } from '../api/error'
-import { createNotice, deleteNotice, fetchNotices, type Notice } from '../api/notice'
+import { createNotice } from '../api/notice'
 import Button from '../components/Button'
 import Card from '../components/Card'
 import PageHeader from '../components/PageHeader'
@@ -39,14 +39,8 @@ function validate(noticeDate: string, title: string, content: string): FieldErro
 }
 
 export default function NoticeAdminPage() {
-  const [notices, setNotices] = useState<Notice[]>([])
-  const [loading, setLoading] = useState(true)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
   const [busy, setBusy] = useState(false)
-
-  // 목록 거르기. appliedDate가 실제로 조회한 날짜이고, 비어 있으면 전체 공지다.
-  const [filterDate, setFilterDate] = useState('')
-  const [appliedDate, setAppliedDate] = useState('')
 
   const [noticeDate, setNoticeDate] = useState('')
   const [title, setTitle] = useState('')
@@ -54,25 +48,6 @@ export default function NoticeAdminPage() {
   const [blockLeave, setBlockLeave] = useState(false)
   const [blockReservation, setBlockReservation] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
-
-  const loadNotices = async (date: string) => {
-    setLoading(true)
-    try {
-      setNotices(await fetchNotices(date || undefined))
-      setAppliedDate(date)
-    } catch (error) {
-      setFeedback({ type: 'error', text: getErrorMessage(error) })
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    fetchNotices()
-      .then(setNotices)
-      .catch((error) => setFeedback({ type: 'error', text: getErrorMessage(error) }))
-      .finally(() => setLoading(false))
-  }, [])
 
   const resetForm = () => {
     setNoticeDate('')
@@ -100,10 +75,9 @@ export default function NoticeAdminPage() {
       })
       setFeedback({
         type: 'success',
-        text: `${created.noticeDate} "${created.title}" 공지를 등록했습니다.`,
+        text: `${created.noticeDate} "${created.title}" 공지를 등록했습니다. 공지사항 메뉴에서 볼 수 있습니다.`,
       })
       resetForm()
-      await loadNotices(appliedDate)
     } catch (error) {
       // 실패하면 입력값을 그대로 둔다(예: 400 PAST_NOTICE_DATE).
       setFeedback({ type: 'error', text: getErrorMessage(error) })
@@ -112,37 +86,13 @@ export default function NoticeAdminPage() {
     }
   }
 
-  const handleDelete = async (notice: Notice) => {
-    if (!window.confirm(`${notice.noticeDate} "${notice.title}" 공지를 삭제할까요?`)) return
-    setBusy(true)
-    try {
-      await deleteNotice(notice.id)
-      setFeedback({ type: 'success', text: `"${notice.title}" 공지를 삭제했습니다.` })
-      await loadNotices(appliedDate)
-    } catch (error) {
-      setFeedback({ type: 'error', text: getErrorMessage(error) })
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const handleFilter = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    loadNotices(filterDate)
-  }
-
-  const handleShowAll = () => {
-    setFilterDate('')
-    loadNotices('')
-  }
-
   const today = todayString()
 
   return (
     <>
       <PageHeader
         title="공지 관리"
-        description="날짜별 공지를 등록합니다. 휴가 불가·회의실 불가를 고르면 그날 신청과 예약이 막힙니다."
+        description="날짜별 공지를 등록합니다. 휴가 불가·회의실 불가를 고르면 그날 신청과 예약이 막힙니다. 등록한 공지는 공지사항 메뉴에서 모든 직원이 봅니다."
       />
 
       <Card>
@@ -216,80 +166,6 @@ export default function NoticeAdminPage() {
           {feedback.text}
         </p>
       )}
-
-      <Card className="notice-admin__list">
-        <div className="notice-admin__list-header">
-          <h2 className="notice-admin__title">
-            {appliedDate ? `${appliedDate} 공지` : '전체 공지'}
-          </h2>
-          <form className="notice-admin__filter" onSubmit={handleFilter}>
-            <input
-              type="date"
-              aria-label="조회할 날짜"
-              className="text-field__input"
-              value={filterDate}
-              onChange={(event) => setFilterDate(event.target.value)}
-            />
-            <Button type="submit" variant="secondary" disabled={loading || !filterDate}>
-              날짜로 조회
-            </Button>
-            <Button variant="secondary" onClick={handleShowAll} disabled={loading}>
-              전체 보기
-            </Button>
-          </form>
-        </div>
-
-        {loading ? (
-          <p className="notice-admin__empty">불러오는 중…</p>
-        ) : notices.length === 0 ? (
-          <p className="notice-admin__empty">
-            {appliedDate ? `${appliedDate}에 등록된 공지가 없습니다.` : '등록된 공지가 없습니다.'}
-          </p>
-        ) : (
-          <div className="notice-admin__table-wrap">
-            <table className="notice-admin__table">
-              <thead>
-                <tr>
-                  <th>날짜</th>
-                  <th>제목</th>
-                  <th>내용</th>
-                  <th>제한</th>
-                  <th aria-label="삭제" />
-                </tr>
-              </thead>
-              <tbody>
-                {notices.map((notice) => (
-                  <tr
-                    key={notice.id}
-                    className={notice.noticeDate < today ? 'notice-admin__row--past' : undefined}
-                  >
-                    <td className="notice-admin__nowrap">{notice.noticeDate}</td>
-                    <td>{notice.title}</td>
-                    <td className="notice-admin__content">{notice.content || '-'}</td>
-                    <td className="notice-admin__nowrap">
-                      {notice.blockLeave && <span className="notice-admin__badge">휴가 불가</span>}
-                      {notice.blockReservation && (
-                        <span className="notice-admin__badge">회의실 불가</span>
-                      )}
-                      {!notice.blockLeave && !notice.blockReservation && '-'}
-                    </td>
-                    <td className="notice-admin__actions">
-                      <Button
-                        variant="secondary"
-                        className="notice-admin__danger"
-                        onClick={() => handleDelete(notice)}
-                        disabled={busy}
-                      >
-                        삭제
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
     </>
   )
 }

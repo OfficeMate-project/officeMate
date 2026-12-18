@@ -9,6 +9,7 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { path: '/', label: '홈', description: '오늘 할 일과 바로가기' },
+  { path: '/notices', label: '공지사항', description: '회사 공지 목록' },
   { path: '/leaves', label: '휴가', description: '휴가 신청, 내 신청 내역, 잔여 연차, 승인' },
   { path: '/meeting-rooms', label: '회의실', description: '빈 회의실 찾기와 예약' },
   { path: '/employees', label: '직원 찾기', description: '이름·부서로 직원 검색' },
@@ -23,7 +24,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     path: '/admin/notices',
     label: '공지 관리',
-    description: '날짜별 공지 등록과 삭제',
+    description: '날짜별 공지 등록',
     adminOnly: true,
   },
 ]
