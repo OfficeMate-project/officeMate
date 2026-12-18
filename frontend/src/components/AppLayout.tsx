@@ -34,7 +34,7 @@ export default function AppLayout() {
   return (
     <div className="app-layout">
       <header className="app-layout__header">
-        <span className="app-layout__logo">OfficeMate</span>
+        <img className="app-layout__logo" src="/officemate-logo.svg" alt="OfficeMate" />
         <div className="app-layout__user">
           {myInfo && <span>{myInfo.name} 님</span>}
           {!myInfo && myInfoFailed && (

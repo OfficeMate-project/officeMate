@@ -52,8 +52,10 @@ export default function LoginPage() {
   return (
     <main className="login-page">
       <form className="login-page__card" onSubmit={handleSubmit} noValidate>
-        <div>
-          <h1 className="login-page__title">OfficeMate</h1>
+        <div className="login-page__brand">
+          <h1 className="login-page__title">
+            <img src="/officemate-logo-stacked.svg" alt="OfficeMate" />
+          </h1>
           <p className="login-page__subtitle">사내 계정으로 로그인하세요.</p>
         </div>
 

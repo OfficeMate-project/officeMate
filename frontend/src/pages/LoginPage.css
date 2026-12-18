@@ -18,11 +18,17 @@
   background-color: var(--color-surface);
 }
 
+.login-page__brand {
+  text-align: center;
+}
+
 .login-page__title {
   margin: 0;
-  font-size: 28px;
-  font-weight: 700;
-  color: var(--color-primary);
+  line-height: 0;
+}
+
+.login-page__title img {
+  height: 96px;
 }
 
 .login-page__subtitle {

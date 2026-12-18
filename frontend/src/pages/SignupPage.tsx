@@ -78,8 +78,10 @@ export default function SignupPage() {
   return (
     <main className="login-page">
       <form className="login-page__card" onSubmit={handleSubmit} noValidate>
-        <div>
-          <h1 className="login-page__title">OfficeMate</h1>
+        <div className="login-page__brand">
+          <h1 className="login-page__title">
+            <img src="/officemate-logo-stacked.svg" alt="OfficeMate" />
+          </h1>
           <p className="login-page__subtitle">새 계정을 만드세요. 부서는 관리자가 지정합니다.</p>
         </div>
 
