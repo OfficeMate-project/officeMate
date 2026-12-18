@@ -62,6 +62,7 @@
 |---|---|---|---|---|
 | 1. 인증 | POST | `/api/auth/signup` | 회원가입 (권한 `USER`, 연차 15일, 부서 없음) | 공개 |
 | | POST | `/api/auth/login` | 로그인 → `{ accessToken }` (JWT, 1시간) | 공개 |
+| | GET | `/api/users/me` | 내 정보 (토큰의 직원) | 로그인 |
 | 2. 부서 | POST | `/api/departments` | 부서 생성 | 관리자 |
 | | GET | `/api/departments` | 부서 목록 (부서장 포함, 이름순) | 로그인 |
 | | GET | `/api/departments/{id}` | 부서 상세 | 로그인 |
@@ -96,13 +97,6 @@
 | | DELETE | `/api/regulations/{id}` | 규정 문서 삭제 (벡터도 함께 삭제) | 관리자 |
 | 6. 챗봇 | GET | `/api/chat/ask?question=` | 챗봇 질문 (로그인한 직원마다 앞 대화를 기억) | 로그인 |
 | | GET | `/api/chat/history` | 내 챗봇 대화 이력 | 로그인 |
-
-### 아직 머지 안 된 API (예정)
-머지되면 아래 형식에 맞춰 3장에 옮깁니다.
-
-| 영역 | 메서드 | 경로 | 설명 | 비고 |
-|---|---|---|---|---|
-| 1. 인증 | GET | `/api/users/me` | 내 정보 (`id, email, name, phone, role, annualLeave, departmentName`) | 프런트 `api/auth.ts`가 이 형식을 기대 |
 
 ## 3. 영역별 상세
 
@@ -144,6 +138,17 @@
 - 이후 요청에는 `Authorization: Bearer <accessToken>` 헤더를 붙입니다. 누가 요청했는지는 토큰으로 정합니다 (1. 공통 규칙 참고).
 - 이메일이 없을 때와 비밀번호가 틀릴 때 같은 401 `INVALID_CREDENTIALS`를 돌려줍니다. 어떤 이메일이 가입됐는지 알 수 없게 하려는 것입니다.
 - 서버 설정: `backend/.env`에 `JWT_SECRET`(32자 이상)을 넣습니다. 비워 두면 서버를 켤 때마다 임시 키를 써서, 재시작하면 다시 로그인해야 합니다.
+
+#### 내 정보 `GET /api/users/me`
+응답 200 `MyInfoResponse`
+```json
+{ "id": 8, "email": "jung.minjae@officemate.com", "name": "정민재", "phone": "010-3000-0003", "role": "USER", "annualLeave": 15.0, "departmentName": "개발팀" }
+```
+- 누구의 정보인지는 토큰의 직원 id로만 정합니다. 다른 사람의 정보는 볼 수 없습니다.
+- `annualLeave`는 1년에 받는 연차 일수입니다. 쓰고 남은 연차는 `GET /api/leaves/balance`로 봅니다.
+- 부서가 없으면 `departmentName`은 `null`입니다. 비밀번호는 담지 않습니다.
+- 프런트는 이 응답의 `name`으로 헤더 이름을, `role`로 관리자 메뉴 표시 여부를 정합니다.
+- 토큰의 직원이 DB에 없으면 404 `USER_NOT_FOUND`.
 
 #### 1번 에러 코드
 | 코드 | 상태 | 내용 |
