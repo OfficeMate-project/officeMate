@@ -39,6 +39,9 @@ class RegulationDocumentServiceTest {
     @Mock
     private RegulationVectorService regulationVectorService;
 
+    @Mock
+    private RegulationAnswerCache answers;
+
     @InjectMocks
     private RegulationDocumentService regulationDocumentService;
 
@@ -59,6 +62,7 @@ class RegulationDocumentServiceTest {
 
             // when
             regulationDocumentService.delete(3L);
+            verify(answers).invalidateAfterCommit();
 
             // then
             verify(regulationVectorService).delete(3L);
@@ -99,6 +103,7 @@ class RegulationDocumentServiceTest {
 
             // when
             RegulationDocumentResponse response = regulationDocumentService.upload(file, RegulationCategory.SECURITY_IT);
+            verify(answers).invalidateAfterCommit();
 
             // then
             assertThat(response.id()).isEqualTo(1L);
@@ -142,6 +147,7 @@ class RegulationDocumentServiceTest {
 
             // when
             RegulationDocumentResponse response = regulationDocumentService.upload(file, RegulationCategory.SECURITY_IT);
+            verify(answers).invalidateAfterCommit();
 
             // then
             assertThat(response.id()).isEqualTo(4L);

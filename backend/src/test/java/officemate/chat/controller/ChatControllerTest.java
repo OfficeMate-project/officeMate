@@ -22,6 +22,16 @@ class ChatControllerTest {
             .build();
 
     @Test
+    void returns429WithNextRefillTime() throws Exception {
+        when(service.ask("user:8", "질문")).thenThrow(new officemate.global.exception.BusinessException(
+                officemate.chat.quota.ChatLimit.CHAT_TOKEN_LIMIT, "00:00 KST에 다시 충전됩니다."));
+        mvc.perform(get("/api/chat/ask").principal(() -> "8").param("question", "질문"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("CHAT_TOKEN_LIMIT"))
+                .andExpect(jsonPath("$.message").value("00:00 KST에 다시 충전됩니다."));
+    }
+
+    @Test
     void historyIgnoresClientSuppliedIdentity() throws Exception {
         when(service.history("user:1")).thenReturn(List.of(new ChatHistoryMessage("user", "안녕")));
         mvc.perform(get("/api/chat/history").principal(() -> "1")

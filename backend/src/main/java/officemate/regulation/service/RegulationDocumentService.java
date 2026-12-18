@@ -19,6 +19,7 @@ import java.util.List;
 public class RegulationDocumentService {
 
     private final RegulationDocumentRepository regulationDocumentRepository;
+    private final RegulationAnswerCache answers;
     private final RegulationVectorService regulationVectorService;
 
     // 핵심 규칙: 올리면 목록에 저장하고 PGvector 에 적재한다.
@@ -46,6 +47,7 @@ public class RegulationDocumentService {
                 .build());
         regulationVectorService.ingest(document, file.getResource());
         previous.forEach(this::remove);
+        answers.invalidateAfterCommit();
         return RegulationDocumentResponse.from(document);
     }
 
@@ -56,6 +58,7 @@ public class RegulationDocumentService {
         RegulationDocument document = regulationDocumentRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(RegulationErrorCode.REGULATION_DOCUMENT_NOT_FOUND));
         remove(document);
+        answers.invalidateAfterCommit();
     }
 
     private void remove(RegulationDocument document) {

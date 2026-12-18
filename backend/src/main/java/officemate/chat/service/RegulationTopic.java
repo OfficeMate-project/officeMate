@@ -19,6 +19,17 @@ final class RegulationTopic {
     private static final Pattern CARRY = Pattern.compile(
             "이월|(?:남은|잔여|미사용|못\\s*쓴|올해).{0,30}(내년|다음\\s*해|다음\\s*연도)|(?:내년|다음\\s*해).{0,8}넘[겨기]");
 
+    private static final Pattern POLICY = Pattern.compile(
+            "규정|규칙|규격|절차|기준|변경주기|신청방법|지원한도|승인권자|이월|노쇼|정산방법");
+    private static final Pattern CONTEXTUAL = Pattern.compile(
+            "공지|잔여|남은|연락처|담당자|예약내역|현황|조회|빈방|빈회의실|가능한회의실|내예약|내연차|제연차|우리부서|그럼|그거|앞에서|아까|방금|이전");
+
+    static boolean isStandalonePolicy(String question) {
+        String compact = question.replaceAll("\\s+", "");
+        return POLICY.matcher(compact).find() && !CONTEXTUAL.matcher(compact).find()
+                && (!categories(question).isEmpty() || question.contains("규정"));
+    }
+
     static boolean mentionsCarryOver(String text) {
         return CARRY.matcher(text).find();
     }
@@ -29,7 +40,7 @@ final class RegulationTopic {
             instructions.append("\n비밀번호 규격은 문자 종류가 열거된 문장 전체를 그대로 인용한 뒤 변경 주기를 안내하세요.");
         }
         if (categories.contains(RegulationCategory.LEAVE)) {
-            instructions.append("\n신청 불가 시 조직 규정의 해결 절차와 요청 대상도 확인하고, 승인권자와 차감 시점을 명시하세요.");
+            instructions.append("\n신청 불가 질문에는 해결 절차와 요청 대상을, 승인 질문에는 승인권자와 차감 시점을 근거가 있을 때만 명시하세요.");
         }
         if (categories.contains(RegulationCategory.MEETING_ROOM)) {
             instructions.append("\n예약 변경 질문에는 변경 가능한 항목과 변경 후에도 지켜야 하는 조건을 빠짐없이 나열하세요.");
@@ -37,7 +48,7 @@ final class RegulationTopic {
         if (categories.contains(RegulationCategory.WELFARE)) {
             instructions.append("\n비용 지원 답변은 다음 항목을 줄별로 작성하세요. 근거가 있는 항목만 씁니다.")
                     .append("\n- 대상 및 한도: 합산 항목과 금액이 나온 원문 문장을 그대로 인용")
-                    .append("\n- 적용 조건: 수습 여부, 사전 승인, 이월 등 질문에 해당하는 조건")
+                    .append("\n- 적용 조건: 질문과 관련된 조건만 표시하고 해당 없는 항목은 생략")
                     .append("\n- 결제액이 주어지면 지원액과 본인 부담액 계산")
                     .append("\n- 정산 질문에만: 제출처, 모든 증빙 서류의 명칭, 횟수, 기한(월이 주어지면 실제 날짜 계산)");
         }
