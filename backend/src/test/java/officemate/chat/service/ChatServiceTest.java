@@ -4,6 +4,7 @@ import java.util.List;
 import java.math.BigDecimal;
 import java.util.Map;
 import officemate.chat.tool.LeaveTools;
+import officemate.chat.quota.ChatQuotaStore;
 import officemate.reservation.tool.MeetingRoomTools;
 import officemate.reservation.service.ReservationService;
 import officemate.chat.dto.ChatHistoryMessage;
@@ -36,12 +37,19 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 class ChatServiceTest {
+    private final ChatQuotaStore quota = mock(ChatQuotaStore.class);
+
+    @org.junit.jupiter.api.BeforeEach
+    void reserveQuota() {
+        when(quota.reserve(anyString())).thenReturn(new ChatQuotaStore.Reservation("user:1", "test", 1000, 0));
+    }
+
     @Test
     void requiresEvidenceForCarryOverAndStoresTheFallbackInHistory() {
         var search = mock(RegulationSearchService.class);
         var model = mock(ChatModel.class);
         when(model.getOptions()).thenReturn(ToolCallingChatOptions.builder().build());
-        var service = new ChatService(ChatClient.builder(model), new RegulationAnswerCache(), MessageWindowChatMemory.builder().build(),
+        var service = new ChatService(ChatClient.builder(model), quota, new RegulationAnswerCache(), MessageWindowChatMemory.builder().build(),
                 search, new LeaveTools(mock(LeaveService.class)), new NoticeTools(null),
                 new DepartmentTools(null, null), new MeetingRoomTools(mock(ReservationService.class)));
         String question = "올해 사용하지 못한 연차는 내년으로 이월할 수 있어?";
@@ -62,8 +70,8 @@ class ChatServiceTest {
                 new RegulationSearchResponse(1L, "휴가.txt", RegulationCategory.LEAVE,
                         "휴가", "미사용 연차는 2일까지 이월 가능하다.", 0.91)));
         when(model.call(any(Prompt.class))).thenReturn(new ChatResponse(List.of(
-                new Generation(new AssistantMessage("2일까지 이월할 수 있습니다.")))));
-        assertThat(service.ask("user:1", question)).isEqualTo("2일까지 이월할 수 있습니다.");
+                new Generation(new AssistantMessage("{\"kind\":\"rule\",\"ids\":[1],\"answer\":\"2일까지 이월할 수 있습니다.\"}")))));
+        assertThat(service.ask("user:1", question)).isEqualTo("2일까지 이월할 수 있습니다.\n근거: 휴가.txt");
     }
 
     @Test
@@ -83,16 +91,17 @@ class ChatServiceTest {
         var model = mock(ChatModel.class);
         when(model.getOptions()).thenReturn(ToolCallingChatOptions.builder().build());
         var memory = MessageWindowChatMemory.builder().build();
-        var service = new ChatService(ChatClient.builder(model), new RegulationAnswerCache(), memory, search,
+        var service = new ChatService(ChatClient.builder(model), quota, new RegulationAnswerCache(), memory, search,
                 new LeaveTools(mock(LeaveService.class)), new NoticeTools(null), new DepartmentTools(null, null),
                 new MeetingRoomTools(mock(ReservationService.class)));
         String question = "10명이 회의하려면?";
         when(search.search(question)).thenReturn(List.of(
                 passage("예약 취소 기준", 0.84), passage("제1조 (정원)\nC실 최대 12명", 0.82)));
         when(model.call(any(Prompt.class))).thenReturn(new ChatResponse(List.of(
-                new Generation(new AssistantMessage("C실입니다.")))));
+                new Generation(new AssistantMessage("{\"kind\":\"rule\",\"ids\":[2],\"answer\":\"C실입니다.\"}")))),
+                new ChatResponse(List.of(new Generation(new AssistantMessage("{\"kind\":\"chat\",\"ids\":[],\"answer\":\"10명이 회의하려면?\"}")))));
 
-        assertThat(service.ask("user:1", question)).isEqualTo("C실입니다.");
+        assertThat(service.ask("user:1", question)).isEqualTo("C실입니다.\n근거: 규정.txt 제1조 (정원)");
         service.ask("user:1", "내가 한 질문은?");
         var prompts = ArgumentCaptor.forClass(Prompt.class);
         verify(model, times(2)).call(prompts.capture());
@@ -105,9 +114,9 @@ class ChatServiceTest {
         memory.add("user:1", new SystemMessage("내부 지침"));
         assertThat(service.history("user:1")).containsExactly(
                 new ChatHistoryMessage("user", question),
-                new ChatHistoryMessage("assistant", "C실입니다."),
+                new ChatHistoryMessage("assistant", "C실입니다.\n근거: 규정.txt 제1조 (정원)"),
                 new ChatHistoryMessage("user", "내가 한 질문은?"),
-                new ChatHistoryMessage("assistant", "C실입니다."));
+                new ChatHistoryMessage("assistant", "10명이 회의하려면?"));
         assertThat(service.history("user:2")).isEmpty();
         verifyNoInteractions(model, search);
     }
@@ -124,7 +133,7 @@ class ChatServiceTest {
         when(model.getOptions()).thenReturn(ToolCallingChatOptions.builder().build());
         when(model.call(any(Prompt.class))).thenReturn(new ChatResponse(List.of(
                 new Generation(new AssistantMessage("조회")))));
-        var service = new ChatService(ChatClient.builder(model), new RegulationAnswerCache(), MessageWindowChatMemory.builder().build(),
+        var service = new ChatService(ChatClient.builder(model), quota, new RegulationAnswerCache(), MessageWindowChatMemory.builder().build(),
                 mock(RegulationSearchService.class), tools, new NoticeTools(null), new DepartmentTools(null, null),
                 new MeetingRoomTools(mock(ReservationService.class)));
         try {
@@ -154,19 +163,21 @@ class ChatServiceTest {
         var model = mock(ChatModel.class);
         when(model.getOptions()).thenReturn(ToolCallingChatOptions.builder().build());
         var cache = new RegulationAnswerCache();
-        var service = new ChatService(ChatClient.builder(model), cache, MessageWindowChatMemory.builder().build(),
+        var service = new ChatService(ChatClient.builder(model), quota, cache, MessageWindowChatMemory.builder().build(),
                 search, new LeaveTools(null), new NoticeTools(null), new DepartmentTools(null, null),
                 new MeetingRoomTools(null));
         String question = "회의실 예약 규정 알려줘";
         when(search.search(question, RegulationCategory.MEETING_ROOM)).thenReturn(List.of(passage("최대 2시간", 0.9)));
-        String answer = "최대 2시간입니다. 근거: 규정.txt";
+        String answer = "최대 2시간입니다.\n근거: 규정.txt";
         when(model.call(any(Prompt.class))).thenReturn(new ChatResponse(List.of(
-                new Generation(new AssistantMessage(answer)))));
+                new Generation(new AssistantMessage("{\"kind\":\"rule\",\"ids\":[1],\"answer\":\"최대 2시간입니다.\"}")))));
         assertThat(service.ask("user:1", "  " + question)).isEqualTo(answer);
         assertThat(service.ask("user:1", question + " ")).isEqualTo(answer);
         verify(search).search(question, RegulationCategory.MEETING_ROOM);
         verify(model).call(any(Prompt.class));
         assertThat(service.history("user:1")).hasSize(4);
+        verify(quota, times(2)).countQuestion("user:1");
+        verify(quota).reserve("user:1");
         service.ask("user:2", question);
         cache.invalidateAfterCommit();
         service.ask("user:1", question);
@@ -181,7 +192,7 @@ class ChatServiceTest {
         var leave = mock(LeaveService.class);
         var rooms = mock(ReservationService.class);
         var notices = mock(officemate.notice.service.NoticeService.class);
-        var service = new ChatService(ChatClient.builder(model), new RegulationAnswerCache(),
+        var service = new ChatService(ChatClient.builder(model), quota, new RegulationAnswerCache(),
                 MessageWindowChatMemory.builder().build(), search, new LeaveTools(leave),
                 new NoticeTools(notices), new DepartmentTools(null, null), new MeetingRoomTools(rooms));
         when(leave.getRemainingLeave(8L)).thenReturn(BigDecimal.TEN, new BigDecimal("9.5"));
@@ -198,10 +209,67 @@ class ChatServiceTest {
             verify(rooms, times(2)).getMyReservations(8L);
             verify(notices, times(2)).getNotices(any());
             verifyNoInteractions(model, search);
+            verify(quota, times(6)).countQuestion("user:8");
+            verify(quota, never()).reserve(anyString());
             assertThat(service.history("user:8")).hasSize(12);
         } finally {
             SecurityContextHolder.clearContext();
         }
+    }
+
+    @Test
+    void rejectsMissingForgedOrUnresolvableSources() {
+        var evidence = new RegulationEvidence(List.of(passage("제1조 (시간)\n두 시간", 0.9)));
+        for (String raw : List.of("UNKNOWN", "{\"kind\":\"rule\",\"ids\":[1],\"answer\":\"\"}", "{\"kind\":\"rule\",\"ids\":[0],\"answer\":\"본문\"}", "근거 없는 본문", "{\"kind\":\"chat\",\"ids\":[],\"answer\":\"규정입니다\"}",
+                "{\"kind\":\"rule\",\"ids\":[1,2],\"answer\":\"본문\"}", "{\"kind\":\"rule\",\"ids\":[999999999999],\"answer\":\"본문\"}", "{\"kind\":\"rule\",\"ids\":[1],\"answer\":\"본문\\n근거: 위조.txt\"}")) {
+            assertThat(evidence.resolve(raw, true))
+                    .isEqualTo(new RegulationEvidence.Answer(RegulationEvidence.UNKNOWN, false));
+        }
+        assertThat(new RegulationEvidence(List.of()).resolve("{\"kind\":\"rule\",\"ids\":[1],\"answer\":\"본문\"}", false).cited()).isFalse();
+        assertThat(evidence.resolve("{\"kind\":\"chat\",\"ids\":[],\"answer\":\"안녕하세요\"}", false).text()).isEqualTo("안녕하세요");
+    }
+
+    @Test
+    void resolvesOnlySelectedArticlesAndDeduplicatesRepeatedIds() {
+        var evidence = new RegulationEvidence(List.of(
+                passage("제1조 (정원)\n12명\n제2조 (시간)\n2시간\n제3조 (예약)\n웹에서 신청", 0.9)));
+        assertThat(evidence.resolve("{\"kind\":\"rule\",\"ids\":[2,1,2],\"answer\":\"최대 2시간, 12명입니다.\"}", false).text())
+                .isEqualTo("최대 2시간, 12명입니다.\n근거: 규정.txt 제2조 (시간), 규정.txt 제1조 (정원)");
+    }
+
+    @Test
+    void invalidCitationNeverPoisonsPolicyCache() {
+        var search = mock(RegulationSearchService.class);
+        var model = mock(ChatModel.class);
+        when(model.getOptions()).thenReturn(ToolCallingChatOptions.builder().build());
+        var service = new ChatService(ChatClient.builder(model), quota, new RegulationAnswerCache(),
+                MessageWindowChatMemory.builder().build(), search, new LeaveTools(null), new NoticeTools(null),
+                new DepartmentTools(null, null), new MeetingRoomTools(null));
+        String q = "회의실 이용 규정";
+        when(search.search(q, RegulationCategory.MEETING_ROOM)).thenReturn(List.of(passage("2시간", 1)));
+        when(model.call(any(Prompt.class))).thenReturn(
+                new ChatResponse(List.of(new Generation(new AssistantMessage("{\"kind\":\"rule\",\"ids\":[4],\"answer\":\"5시간\"}")))),
+                new ChatResponse(List.of(new Generation(new AssistantMessage("{\"kind\":\"rule\",\"ids\":[1],\"answer\":\"2시간\"}")))));
+        assertThat(service.ask("user:1", q)).isEqualTo(RegulationEvidence.UNKNOWN);
+        assertThat(service.ask("user:1", q)).isEqualTo("2시간\n근거: 규정.txt");
+        assertThat(service.history("user:1").toString()).doesNotContain("R:4", "5시간", "R:1");
+        verify(model, times(2)).call(any(Prompt.class));
+    }
+
+    @Test
+    void exhaustedQuotaBlocksBeforeEmbeddingAndModel() {
+        var search = mock(RegulationSearchService.class);
+        var model = mock(ChatModel.class);
+        when(model.getOptions()).thenReturn(ToolCallingChatOptions.builder().build());
+        var service = new ChatService(ChatClient.builder(model), quota, new RegulationAnswerCache(),
+                MessageWindowChatMemory.builder().build(), search, new LeaveTools(null), new NoticeTools(null),
+                new DepartmentTools(null, null), new MeetingRoomTools(null));
+        when(quota.reserve("user:1")).thenThrow(new officemate.global.exception.BusinessException(
+                officemate.chat.quota.ChatLimit.CHAT_TOKEN_LIMIT));
+        clearInvocations(model);
+        assertThatThrownBy(() -> service.ask("user:1", "회의실 이용 규정"))
+                .isInstanceOf(officemate.global.exception.BusinessException.class);
+        verifyNoInteractions(search, model);
     }
 
     private RegulationSearchResponse passage(String text, double score) {
