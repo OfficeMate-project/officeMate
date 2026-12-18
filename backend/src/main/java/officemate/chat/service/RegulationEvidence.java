@@ -13,7 +13,7 @@ final class RegulationEvidence {
     private static final Pattern HEADING = Pattern.compile("(?m)^제\\d+조[ \\t]*\\([^\\r\\n)]+\\)");
     static final String SCHEMA = """
             {"type":"object","additionalProperties":false,"required":["kind","ids","answer"],
-             "properties":{"kind":{"type":"string","enum":["rule","chat","unknown"]},
+             "properties":{"kind":{"type":"string","enum":["rule","chat","unknown","approval","write","draft"]},
              "ids":{"type":"array","items":{"type":"integer"}},"answer":{"type":"string"}}}
             """;
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -22,6 +22,11 @@ final class RegulationEvidence {
     private final StringBuilder context = new StringBuilder();
 
     record Answer(String text, boolean cited) {}
+
+    static Answer draft(String body) {
+        if (body == null || body.isBlank()) return new Answer("공지 초안을 작성하지 못했습니다. 다시 요청해 주세요.", false);
+        return new Answer("[공지 초안 · 미게시]\n" + body.strip(), false);
+    }
 
     RegulationEvidence(List<RegulationSearchResponse> passages) {
         for (var hit : passages) {
@@ -58,6 +63,9 @@ final class RegulationEvidence {
             return unknown;
         }
         if (result == null || result.ids() == null || result.answer() == null) return unknown;
+        if ("approval".equals(result.kind())) return new Answer(ChatIntent.APPROVAL.reply, false);
+        if ("write".equals(result.kind())) return new Answer(ChatIntent.WRITE.reply, false);
+        if ("draft".equals(result.kind())) return draft(result.answer());
         String body = result.answer().strip();
         if (body.isEmpty() || body.contains("근거:") || body.contains(".txt") || body.contains("[R:")) return unknown;
         if (!policy && "chat".equals(result.kind()) && result.ids().isEmpty()) return new Answer(body, false);

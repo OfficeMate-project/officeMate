@@ -35,10 +35,15 @@ public class ChatService {
             금액·기간·승인 조건을 보존하세요. 직접 근거가 없으면 추측하거나 금지로 단정하지 마세요.
             {requirements}
             [실시간 업무]
+            도구는 조회 전용입니다. 등록·변경·삭제·승인 등 실행을 요청받아도 처리했다고 말하지 마세요.
+            절차·조건·상태 문의에는 답하세요. 공지 초안이나 문구 작성은 허용하며 실제 게시하지 않습니다.
             본인 연차·예약, 공지, 부서 연락처·직원은 도구로 조회하세요. 타인의 연차와 예약은 거절하세요.
             빈 방은 날짜·시간을 확인한 뒤 findAvailableRooms, 날짜별 현황은 getRoomStatus를 사용하세요.
             공지가 없어도 빈 방을 추측하지 마세요. 조회 실패와 빈 결과를 구분하세요. 예약 변경·취소는 화면에서 합니다.
             [출력 형식]
+            approval: 직접 승인·결재를 요청하면 이 유형을 선택하고 ids와 answer를 비우세요.
+            write: 그 밖의 업무 데이터 변경 요청. ids와 answer를 비우세요.
+            draft: 공지문 초안 작성 및 문구 다듬기. ids는 비우고 answer에 초안만 쓰세요.
             rule: 규정에 기반한 답변과 후속 계산·추천. ids에 사용한 모든 [R:번호]의 정수를 넣으세요.
             chat: 인사, 대화 회상, 권한 거절, 도구 결과, 되묻기. 타인 정보는 본인만 조회 가능하다고 답하세요. ids는 빈 배열입니다.
             unknown: 필요한 규정 근거가 없으면 ids와 answer를 비우세요.
@@ -84,11 +89,27 @@ public class ChatService {
 
     public String ask(String conversationId, String question) {
         quota.countQuestion(conversationId);
+        ChatIntent intent = ChatIntent.classify(question);
+        if (intent.reply != null) {
+            return remember(conversationId, question, intent.reply);
+        }
         var authentication = SecurityContextHolder.getContext().getAuthentication();
         Map<String, Object> toolContext = authentication != null && authentication.isAuthenticated()
                 && authentication.getPrincipal() instanceof AuthUser user
                 ? Map.of(LeaveTools.USER_ID, user.id()) : Map.of();
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
+        if (intent == ChatIntent.DRAFT) {
+            String draft;
+            try (var usage = new ChatUsage(quota, conversationId)) {
+                var response = policyClient.prompt()
+                        .system("오늘은 " + today + "입니다. 사내 공지 초안의 제목과 본문만 한국어로 작성하세요. "
+                                + "제공되지 않은 일정과 장소는 [미정]으로 두세요. 게시나 발송을 완료했다고 말하지 마세요.")
+                        .user(question).call().chatResponse();
+                usage.record(response);
+                draft = response == null || response.getResult() == null ? null : response.getResult().getOutput().getText();
+            }
+            return remember(conversationId, question, RegulationEvidence.draft(draft).text());
+        }
         String direct = lookup.answer(question, toolContext, today);
         if (direct != null) return remember(conversationId, question, direct);
 
