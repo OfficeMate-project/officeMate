@@ -20,3 +20,14 @@ export async function searchEmployees(params: EmployeeSearchParams) {
   const { data } = await http.get<Employee[]>('/employees', { params })
   return data
 }
+
+// 관리자 전용. 부서 없는 직원만 이름순으로 온다(관리자 계정 제외).
+export async function fetchUnassignedEmployees() {
+  const { data } = await http.get<Employee[]>('/employees/unassigned')
+  return data
+}
+
+// 관리자 전용. 부서장이면 409 MANAGER_CANNOT_LEAVE_DEPARTMENT
+export async function removeEmployeeFromDepartment(id: number) {
+  await http.delete(`/employees/${id}/department`)
+}

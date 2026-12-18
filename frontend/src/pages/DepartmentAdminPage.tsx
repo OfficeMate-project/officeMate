@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
+  assignDepartmentUsers,
   assignManager,
   createDepartment,
   deleteDepartment,
@@ -9,7 +10,11 @@ import {
   updateDepartment,
   type Department,
 } from '../api/department'
-import type { Employee } from '../api/employee'
+import {
+  fetchUnassignedEmployees,
+  removeEmployeeFromDepartment,
+  type Employee,
+} from '../api/employee'
 import { getErrorMessage } from '../api/error'
 import Button from '../components/Button'
 import Card from '../components/Card'
@@ -20,6 +25,8 @@ import './DepartmentAdminPage.css'
 interface Feedback {
   type: 'success' | 'error'
   text: string
+  // 부서원 패널에서 한 작업은 패널 안에 보여 준다. 위쪽에 띄우면 스크롤 때문에 안 보인다.
+  inPanel?: boolean
 }
 
 interface FieldErrors {
@@ -52,6 +59,13 @@ export default function DepartmentAdminPage() {
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [members, setMembers] = useState<Employee[]>([])
   const [membersLoading, setMembersLoading] = useState(false)
+  const panelRef = useRef<HTMLDivElement>(null)
+
+  // 직원 추가 영역 (부서 없는 직원 목록)
+  const [adding, setAdding] = useState(false)
+  const [candidates, setCandidates] = useState<Employee[]>([])
+  const [candidatesLoading, setCandidatesLoading] = useState(false)
+  const [checkedIds, setCheckedIds] = useState<number[]>([])
 
   const loadDepartments = async () => {
     try {
@@ -69,6 +83,12 @@ export default function DepartmentAdminPage() {
       .catch((error) => setFeedback({ type: 'error', text: getErrorMessage(error) }))
       .finally(() => setLoading(false))
   }, [])
+
+  // 패널이 부서 목록 아래에 있어 화면 밖일 수 있으므로, 직원 목록이 준비되면 보이는 곳까지 내린다.
+  useEffect(() => {
+    if (selectedId === null || membersLoading) return
+    panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [selectedId, membersLoading])
 
   const resetForm = () => {
     setEditingId(null)
@@ -139,13 +159,20 @@ export default function DepartmentAdminPage() {
     } catch (error) {
       if (latestMembersId.current !== departmentId) return
       setMembers([])
-      setFeedback({ type: 'error', text: getErrorMessage(error) })
+      setFeedback({ type: 'error', text: getErrorMessage(error), inPanel: true })
     } finally {
       if (latestMembersId.current === departmentId) setMembersLoading(false)
     }
   }
 
+  const closeAdding = () => {
+    setAdding(false)
+    setCheckedIds([])
+  }
+
   const toggleMembers = (department: Department) => {
+    closeAdding()
+    setFeedback(null)
     if (selectedId === department.id) {
       latestMembersId.current = null
       setSelectedId(null)
@@ -156,6 +183,73 @@ export default function DepartmentAdminPage() {
     loadMembers(department.id)
   }
 
+  const loadCandidates = async () => {
+    setCandidatesLoading(true)
+    setCheckedIds([])
+    try {
+      setCandidates(await fetchUnassignedEmployees())
+    } catch (error) {
+      setCandidates([])
+      setFeedback({ type: 'error', text: getErrorMessage(error), inPanel: true })
+    } finally {
+      setCandidatesLoading(false)
+    }
+  }
+
+  const openAdding = () => {
+    setAdding(true)
+    setFeedback(null)
+    loadCandidates()
+  }
+
+  const toggleChecked = (id: number) => {
+    setCheckedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    )
+  }
+
+  const handleAddMembers = async (department: Department) => {
+    setBusy(true)
+    try {
+      const added = await assignDepartmentUsers(department.id, checkedIds)
+      setFeedback({
+        type: 'success',
+        text: `${added.length}명을 ${department.name}에 추가했습니다.`,
+        inPanel: true,
+      })
+      closeAdding()
+      await loadMembers(department.id)
+    } catch (error) {
+      setFeedback({ type: 'error', text: getErrorMessage(error), inPanel: true })
+      // 그사이 다른 관리자가 배정했을 수 있으므로 목록을 새로 받는다.
+      await loadCandidates()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleRemoveMember = async (department: Department, member: Employee) => {
+    const message =
+      `${member.name}의 ${department.name} 소속을 해제할까요?\n` +
+      '새 부서에 배정될 때까지 휴가를 신청할 수 없습니다.'
+    if (!window.confirm(message)) return
+    setBusy(true)
+    try {
+      await removeEmployeeFromDepartment(member.id)
+      setFeedback({
+        type: 'success',
+        text: `${member.name}의 부서를 해제했습니다.`,
+        inPanel: true,
+      })
+      await loadMembers(department.id)
+      if (adding) await loadCandidates()
+    } catch (error) {
+      setFeedback({ type: 'error', text: getErrorMessage(error), inPanel: true })
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const handleAssign = async (department: Department, member: Employee) => {
     const message = department.managerName
       ? `${department.name} 부서장을 ${department.managerName}에서 ${member.name}(으)로 바꿀까요?`
@@ -164,10 +258,14 @@ export default function DepartmentAdminPage() {
     setBusy(true)
     try {
       await assignManager(department.id, member.id)
-      setFeedback({ type: 'success', text: `${member.name}을(를) 부서장으로 지정했습니다.` })
+      setFeedback({
+        type: 'success',
+        text: `${member.name}을(를) 부서장으로 지정했습니다.`,
+        inPanel: true,
+      })
       await loadDepartments()
     } catch (error) {
-      setFeedback({ type: 'error', text: getErrorMessage(error) })
+      setFeedback({ type: 'error', text: getErrorMessage(error), inPanel: true })
     } finally {
       setBusy(false)
     }
@@ -180,10 +278,14 @@ export default function DepartmentAdminPage() {
     setBusy(true)
     try {
       await removeManager(department.id)
-      setFeedback({ type: 'success', text: `${department.name}의 부서장을 해제했습니다.` })
+      setFeedback({
+        type: 'success',
+        text: `${department.name}의 부서장을 해제했습니다.`,
+        inPanel: true,
+      })
       await loadDepartments()
     } catch (error) {
-      setFeedback({ type: 'error', text: getErrorMessage(error) })
+      setFeedback({ type: 'error', text: getErrorMessage(error), inPanel: true })
     } finally {
       setBusy(false)
     }
@@ -191,6 +293,15 @@ export default function DepartmentAdminPage() {
 
   // 부서장 지정·해제 뒤 목록을 다시 받으면 패널의 부서장 표시도 함께 바뀐다.
   const selected = departments.find((department) => department.id === selectedId)
+
+  const feedbackMessage = feedback && (
+    <p
+      className={`department-admin__feedback department-admin__feedback--${feedback.type}`}
+      role={feedback.type === 'error' ? 'alert' : 'status'}
+    >
+      {feedback.text}
+    </p>
+  )
 
   return (
     <>
@@ -232,11 +343,7 @@ export default function DepartmentAdminPage() {
         </form>
       </Card>
 
-      {feedback && (
-        <p className={`department-admin__feedback department-admin__feedback--${feedback.type}`}>
-          {feedback.text}
-        </p>
-      )}
+      {!(feedback?.inPanel && selected) && feedbackMessage}
 
       <Card className="department-admin__list">
         <h2 className="department-admin__title">부서 목록</h2>
@@ -297,68 +404,131 @@ export default function DepartmentAdminPage() {
       </Card>
 
       {selected && (
-        <Card className="department-admin__members">
-          <div className="department-admin__members-header">
-            <h2 className="department-admin__title">
-              {selected.name} 부서원
-              <span className="department-admin__manager">
-                부서장 {selected.managerName ?? '없음'}
-              </span>
-            </h2>
-            {selected.managerId !== null && (
-              <Button
-                variant="secondary"
-                className="department-admin__danger"
-                onClick={() => handleRemoveManager(selected)}
-                disabled={busy}
-              >
-                부서장 해제
-              </Button>
-            )}
-          </div>
-          {membersLoading ? (
-            <p className="department-admin__empty">불러오는 중…</p>
-          ) : members.length === 0 ? (
-            <p className="department-admin__empty">
-              이 부서에 소속된 직원이 없어 부서장을 지정할 수 없습니다.
-            </p>
-          ) : (
-            <div className="department-admin__table-wrap">
-              <table className="department-admin__table">
-                <thead>
-                  <tr>
-                    <th>이름</th>
-                    <th>이메일</th>
-                    <th>연락처</th>
-                    <th aria-label="부서장 지정" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {members.map((member) => (
-                    <tr key={member.id}>
-                      <td>{member.name}</td>
-                      <td>{member.email}</td>
-                      <td>{member.phone ?? '-'}</td>
-                      <td className="department-admin__row-actions">
-                        {member.id === selected.managerId ? (
-                          <span className="department-admin__badge">부서장</span>
-                        ) : (
-                          <Button
-                            variant="secondary"
-                            onClick={() => handleAssign(selected, member)}
-                            disabled={busy}
-                          >
-                            부서장으로 지정
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+        <div ref={panelRef}>
+          <Card className="department-admin__members">
+            <div className="department-admin__members-header">
+              <h2 className="department-admin__title">
+                {selected.name} 부서원
+                <span className="department-admin__manager">
+                  부서장 {selected.managerName ?? '없음'}
+                </span>
+              </h2>
+              <div className="department-admin__actions">
+                {!adding && (
+                  <Button onClick={openAdding} disabled={busy}>
+                    직원 추가
+                  </Button>
+                )}
+                {selected.managerId !== null && (
+                  <Button
+                    variant="secondary"
+                    className="department-admin__danger"
+                    onClick={() => handleRemoveManager(selected)}
+                    disabled={busy}
+                  >
+                    부서장 해제
+                  </Button>
+                )}
+              </div>
             </div>
-          )}
-        </Card>
+
+            {feedback?.inPanel && feedbackMessage}
+
+            {adding && (
+              <div className="department-admin__add">
+                <h3 className="department-admin__add-title">직원 추가 (부서 없는 직원)</h3>
+                {candidatesLoading ? (
+                  <p className="department-admin__empty">불러오는 중…</p>
+                ) : candidates.length === 0 ? (
+                  <p className="department-admin__empty">부서가 없는 직원이 없습니다.</p>
+                ) : (
+                  <ul className="department-admin__candidates">
+                    {candidates.map((candidate) => (
+                      <li key={candidate.id}>
+                        <label className="department-admin__candidate">
+                          <input
+                            type="checkbox"
+                            checked={checkedIds.includes(candidate.id)}
+                            onChange={() => toggleChecked(candidate.id)}
+                            disabled={busy}
+                          />
+                          <span>{candidate.name}</span>
+                          <span className="department-admin__candidate-email">
+                            {candidate.email}
+                          </span>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="department-admin__actions">
+                  <Button
+                    onClick={() => handleAddMembers(selected)}
+                    disabled={busy || candidatesLoading || checkedIds.length === 0}
+                  >
+                    {checkedIds.length > 0 ? `${checkedIds.length}명 추가` : '추가'}
+                  </Button>
+                  <Button variant="secondary" onClick={closeAdding} disabled={busy}>
+                    취소
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {membersLoading ? (
+              <p className="department-admin__empty">불러오는 중…</p>
+            ) : members.length === 0 ? (
+              <p className="department-admin__empty">
+                소속된 직원이 없습니다. 직원을 추가하면 부서장을 지정할 수 있습니다.
+              </p>
+            ) : (
+              <div className="department-admin__table-wrap">
+                <table className="department-admin__table">
+                  <thead>
+                    <tr>
+                      <th>이름</th>
+                      <th>이메일</th>
+                      <th>연락처</th>
+                      <th aria-label="부서원 관리" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {members.map((member) => (
+                      <tr key={member.id}>
+                        <td>{member.name}</td>
+                        <td>{member.email}</td>
+                        <td>{member.phone ?? '-'}</td>
+                        <td className="department-admin__row-actions">
+                          {member.id === selected.managerId ? (
+                            <span className="department-admin__badge">부서장</span>
+                          ) : (
+                            <>
+                              <Button
+                                variant="secondary"
+                                onClick={() => handleAssign(selected, member)}
+                                disabled={busy}
+                              >
+                                부서장으로 지정
+                              </Button>
+                              <Button
+                                variant="secondary"
+                                className="department-admin__danger"
+                                onClick={() => handleRemoveMember(selected, member)}
+                                disabled={busy}
+                              >
+                                부서 해제
+                              </Button>
+                            </>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        </div>
       )}
     </>
   )

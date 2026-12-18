@@ -1,5 +1,6 @@
 package officemate.user.repository;
 
+import officemate.user.entity.Role;
 import officemate.user.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -26,6 +27,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     // 부서별 직원 목록
     List<User> findAllByDepartmentId(Long departmentId);
+
+    // 부서 없는 직원 목록 (이름순). 부서 번호가 users 에 있어 조인 없이 찾는다.
+    List<User> findAllByDepartmentIsNullAndRoleOrderByName(Role role);
 
     // 직원 검색 (이름·부서). 조건이 null 이면 그 조건은 무시한다.
     // 결과에 부서명을 함께 보여 주므로 department 를 fetch join 한다.
