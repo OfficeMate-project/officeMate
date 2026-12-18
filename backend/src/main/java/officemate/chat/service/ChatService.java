@@ -12,6 +12,7 @@ import officemate.department.tool.DepartmentTools;
 import officemate.global.security.AuthUser;
 import officemate.notice.tool.NoticeTools;
 import officemate.regulation.entity.RegulationCategory;
+import officemate.regulation.service.RegulationAnswerCache;
 import officemate.regulation.service.RegulationSearchService;
 import officemate.reservation.tool.MeetingRoomTools;
 import org.springframework.ai.chat.client.ChatClient;
@@ -51,15 +52,23 @@ public class ChatService {
             조항 번호가 안 보이면 실제 .txt 이름만 쓰세요. 없는 번호나 제목을 만들지 마세요.
             """;
 
+    private record AnswerKey(String conversation, LocalDate day, String question) {}
+
+    private final RegulationAnswerCache answers;
+    private final DirectChatLookup lookup;
+    private final ChatClient policyClient;
     private final ChatClient chatClient;
     private final ChatMemory chatMemory;
     private final RegulationSearchService regulationSearchService;
 
-    public ChatService(ChatClient.Builder builder, ChatMemory chatMemory,
+    public ChatService(ChatClient.Builder builder, RegulationAnswerCache answers, ChatMemory chatMemory,
                        RegulationSearchService regulationSearchService, LeaveTools leaveTools,
                        NoticeTools noticeTools, DepartmentTools departmentTools, MeetingRoomTools meetingRoomTools) {
         this.regulationSearchService = regulationSearchService;
         this.chatMemory = chatMemory;
+        this.answers = answers;
+        this.lookup = new DirectChatLookup(leaveTools, noticeTools, meetingRoomTools);
+        this.policyClient = builder.clone().build();
         this.chatClient = builder
                 .defaultTools(leaveTools, noticeTools, departmentTools, meetingRoomTools)
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
@@ -82,18 +91,30 @@ public class ChatService {
         Map<String, Object> toolContext = authentication != null && authentication.isAuthenticated()
                 && authentication.getPrincipal() instanceof AuthUser user
                 ? Map.of(LeaveTools.USER_ID, user.id()) : Map.of();
-        var categories = RegulationTopic.categories(question);
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
+        String direct = lookup.answer(question, toolContext, today);
+        if (direct != null) return remember(conversationId, question, direct);
+
+        String normalized = question.strip();
+        var categories = RegulationTopic.categories(normalized);
+        boolean policy = RegulationTopic.isStandalonePolicy(normalized);
+        var cache = answers.snapshot();
+        var key = new AnswerKey(conversationId, today, normalized);
+        if (policy) {
+            String cached = cache.get(key, String.class);
+            if (cached != null) return remember(conversationId, question, cached);
+        }
+        String query = policy ? normalized : question;
         // 부서장 미지정 시 휴가 신청처럼 서로 다른 분류의 근거가 필요할 수 있다.
-        var passages = categories.isEmpty() ? regulationSearchService.search(question)
-                : categories.stream().flatMap(c -> regulationSearchService.search(question, c).stream()).toList();
+        var passages = categories.isEmpty() ? regulationSearchService.search(query)
+                : categories.stream().flatMap(c -> regulationSearchService.search(query, c).stream()).toList();
 
         // 이월 규정이 없다는 사실만으로 연차 이월이 불가능하다고 단정하지 않는다.
         if (categories.size() == 1 && categories.contains(RegulationCategory.LEAVE)
                 && RegulationTopic.mentionsCarryOver(question)
                 && passages.stream().noneMatch(hit -> RegulationTopic.mentionsCarryOver(hit.content()))) {
             String answer = "제공된 사내 규정에서 확인할 수 없습니다.";
-            chatMemory.add(conversationId, List.of(new UserMessage(question), new AssistantMessage(answer)));
-            return answer;
+            return remember(conversationId, question, answer);
         }
         String context = passages.stream()
                 .map(hit -> "[분류] " + hit.categoryLabel() + " [파일] " + hit.fileName() + "\n"
@@ -102,15 +123,30 @@ public class ChatService {
                 .collect(Collectors.joining("\n\n"));
 
         // 검색 자료는 이번 요청에만 전달하고 대화 기록에는 원래 질문을 남긴다.
-        return chatClient.prompt()
-                .toolContext(toolContext)
+        var prompt = (policy ? policyClient : chatClient).prompt()
                 .system(s -> s.text(SYSTEM)
-                        .param("today", LocalDate.now(ZoneId.of("Asia/Seoul")).toString())
+                        .param("today", today.toString())
                         .param("requirements", RegulationTopic.requirements(categories))
                         .param("regulations", context.isBlank() ? "검색 결과 없음" : context))
-                .user(question)
+                .user(query);
+        if (policy) {
+            String answer = prompt.call().content();
+            if (answer != null && !answer.isBlank() && passages.stream()
+                    .anyMatch(hit -> answer.contains("근거:") && answer.contains(hit.fileName()))) {
+                cache.put(key, answer);
+            }
+            return remember(conversationId, question, answer);
+        }
+        return prompt.toolContext(toolContext)
                 .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId))
                 .call()
                 .content();
+    }
+
+    private String remember(String conversationId, String question, String answer) {
+        if (answer != null && !answer.isBlank()) {
+            chatMemory.add(conversationId, List.of(new UserMessage(question), new AssistantMessage(answer)));
+        }
+        return answer;
     }
 }

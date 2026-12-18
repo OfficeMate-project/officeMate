@@ -18,6 +18,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import officemate.regulation.dto.RegulationSearchResponse;
 import officemate.regulation.entity.RegulationCategory;
+import officemate.regulation.service.RegulationAnswerCache;
 import officemate.regulation.service.RegulationSearchService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -40,7 +41,7 @@ class ChatServiceTest {
         var search = mock(RegulationSearchService.class);
         var model = mock(ChatModel.class);
         when(model.getOptions()).thenReturn(ToolCallingChatOptions.builder().build());
-        var service = new ChatService(ChatClient.builder(model), MessageWindowChatMemory.builder().build(),
+        var service = new ChatService(ChatClient.builder(model), new RegulationAnswerCache(), MessageWindowChatMemory.builder().build(),
                 search, new LeaveTools(mock(LeaveService.class)), new NoticeTools(null),
                 new DepartmentTools(null, null), new MeetingRoomTools(mock(ReservationService.class)));
         String question = "올해 사용하지 못한 연차는 내년으로 이월할 수 있어?";
@@ -82,7 +83,7 @@ class ChatServiceTest {
         var model = mock(ChatModel.class);
         when(model.getOptions()).thenReturn(ToolCallingChatOptions.builder().build());
         var memory = MessageWindowChatMemory.builder().build();
-        var service = new ChatService(ChatClient.builder(model), memory, search,
+        var service = new ChatService(ChatClient.builder(model), new RegulationAnswerCache(), memory, search,
                 new LeaveTools(mock(LeaveService.class)), new NoticeTools(null), new DepartmentTools(null, null),
                 new MeetingRoomTools(mock(ReservationService.class)));
         String question = "10명이 회의하려면?";
@@ -123,13 +124,13 @@ class ChatServiceTest {
         when(model.getOptions()).thenReturn(ToolCallingChatOptions.builder().build());
         when(model.call(any(Prompt.class))).thenReturn(new ChatResponse(List.of(
                 new Generation(new AssistantMessage("조회")))));
-        var service = new ChatService(ChatClient.builder(model), MessageWindowChatMemory.builder().build(),
+        var service = new ChatService(ChatClient.builder(model), new RegulationAnswerCache(), MessageWindowChatMemory.builder().build(),
                 mock(RegulationSearchService.class), tools, new NoticeTools(null), new DepartmentTools(null, null),
                 new MeetingRoomTools(mock(ReservationService.class)));
         try {
             SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
                     new AuthUser(8L, Role.USER), null, List.of()));
-            service.ask("user:8", "내 연차 알려줘");
+            service.ask("user:8", "내 연차와 휴가 신청 절차를 같이 알려줘");
         } finally {
             SecurityContextHolder.clearContext();
         }
@@ -145,6 +146,62 @@ class ChatServiceTest {
         callback.call("{\"userId\":1}", new ToolContext(options.getToolContext()));
         verify(leave).getRemainingLeave(8L);
         verifyNoMoreInteractions(leave);
+    }
+
+    @Test
+    void cachesOnlyCitedPolicyAnswersWithinConversationUntilDocumentsChange() {
+        var search = mock(RegulationSearchService.class);
+        var model = mock(ChatModel.class);
+        when(model.getOptions()).thenReturn(ToolCallingChatOptions.builder().build());
+        var cache = new RegulationAnswerCache();
+        var service = new ChatService(ChatClient.builder(model), cache, MessageWindowChatMemory.builder().build(),
+                search, new LeaveTools(null), new NoticeTools(null), new DepartmentTools(null, null),
+                new MeetingRoomTools(null));
+        String question = "회의실 예약 규정 알려줘";
+        when(search.search(question, RegulationCategory.MEETING_ROOM)).thenReturn(List.of(passage("최대 2시간", 0.9)));
+        String answer = "최대 2시간입니다. 근거: 규정.txt";
+        when(model.call(any(Prompt.class))).thenReturn(new ChatResponse(List.of(
+                new Generation(new AssistantMessage(answer)))));
+        assertThat(service.ask("user:1", "  " + question)).isEqualTo(answer);
+        assertThat(service.ask("user:1", question + " ")).isEqualTo(answer);
+        verify(search).search(question, RegulationCategory.MEETING_ROOM);
+        verify(model).call(any(Prompt.class));
+        assertThat(service.history("user:1")).hasSize(4);
+        service.ask("user:2", question);
+        cache.invalidateAfterCommit();
+        service.ask("user:1", question);
+        verify(model, times(3)).call(any(Prompt.class));
+    }
+
+    @Test
+    void liveLookupsReflectChangesWithoutModelOrEmbeddingCalls() {
+        var search = mock(RegulationSearchService.class);
+        var model = mock(ChatModel.class);
+        when(model.getOptions()).thenReturn(ToolCallingChatOptions.builder().build());
+        var leave = mock(LeaveService.class);
+        var rooms = mock(ReservationService.class);
+        var notices = mock(officemate.notice.service.NoticeService.class);
+        var service = new ChatService(ChatClient.builder(model), new RegulationAnswerCache(),
+                MessageWindowChatMemory.builder().build(), search, new LeaveTools(leave),
+                new NoticeTools(notices), new DepartmentTools(null, null), new MeetingRoomTools(rooms));
+        when(leave.getRemainingLeave(8L)).thenReturn(BigDecimal.TEN, new BigDecimal("9.5"));
+        clearInvocations(model);
+        try {
+            SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                    new AuthUser(8L, Role.USER), null, List.of()));
+            assertThat(service.ask("user:8", "내 연차 알려줘")).contains("10일");
+            assertThat(service.ask("user:8", "내 연차 알려줘")).contains("9.5일");
+            for (int i = 0; i < 2; i++) {
+                service.ask("user:8", "오늘 공지 알려줘");
+                service.ask("user:8", "내 회의실 예약 목록 보여줘");
+            }
+            verify(rooms, times(2)).getMyReservations(8L);
+            verify(notices, times(2)).getNotices(any());
+            verifyNoInteractions(model, search);
+            assertThat(service.history("user:8")).hasSize(12);
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
     }
 
     private RegulationSearchResponse passage(String text, double score) {

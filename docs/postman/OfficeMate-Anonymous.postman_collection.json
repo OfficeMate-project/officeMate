@@ -1,0 +1,35 @@
+{
+  "info": {
+    "name": "OfficeMate - 비로그인 질문 테스트",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "비로그인 질문은 401로 거부되어야 함",
+      "protocolProfileBehavior": {
+        "disableCookies": true,
+        "followRedirects": false
+      },
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [],
+        "url": "http://127.0.0.1:8080/api/chat/ask?question=Hello"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"401 Unauthorized\", () => pm.response.to.have.status(401));",
+              "pm.test(\"UNAUTHORIZED\", () => pm.expect(pm.response.json().code).to.eql(\"UNAUTHORIZED\"));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

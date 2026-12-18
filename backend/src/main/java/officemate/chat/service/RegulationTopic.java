@@ -19,6 +19,17 @@ final class RegulationTopic {
     private static final Pattern CARRY = Pattern.compile(
             "이월|(?:남은|잔여|미사용|못\\s*쓴|올해).{0,30}(내년|다음\\s*해|다음\\s*연도)|(?:내년|다음\\s*해).{0,8}넘[겨기]");
 
+    private static final Pattern POLICY = Pattern.compile(
+            "규정|규칙|규격|절차|기준|변경주기|신청방법|지원한도|승인권자|이월|노쇼|정산방법");
+    private static final Pattern CONTEXTUAL = Pattern.compile(
+            "공지|잔여|남은|연락처|담당자|예약내역|현황|조회|빈방|빈회의실|가능한회의실|내예약|내연차|제연차|우리부서|그럼|그거|앞에서|아까|방금|이전");
+
+    static boolean isStandalonePolicy(String question) {
+        String compact = question.replaceAll("\\s+", "");
+        return POLICY.matcher(compact).find() && !CONTEXTUAL.matcher(compact).find()
+                && (!categories(question).isEmpty() || question.contains("규정"));
+    }
+
     static boolean mentionsCarryOver(String text) {
         return CARRY.matcher(text).find();
     }
