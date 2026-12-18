@@ -15,9 +15,8 @@
 }
 
 .app-layout__logo {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--color-primary);
+  display: block;
+  height: 32px;
 }
 
 .app-layout__user {
