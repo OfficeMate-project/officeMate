@@ -10,6 +10,7 @@ import LoginPage from './pages/LoginPage'
 import MeetingRoomPage from './pages/MeetingRoomPage'
 import NotFoundPage from './pages/NotFoundPage'
 import NoticeAdminPage from './pages/NoticeAdminPage'
+import NoticePage from './pages/NoticePage'
 import RegulationPage from './pages/RegulationPage'
 import SignupPage from './pages/SignupPage'
 
@@ -26,6 +27,7 @@ export default function App() {
         <Route element={<PrivateRoute />}>
           <Route element={<AppLayout />}>
             <Route path="/" element={<HomePage />} />
+            <Route path="/notices" element={<NoticePage />} />
             <Route path="/leaves" element={<LeavePage />} />
             <Route path="/meeting-rooms" element={<MeetingRoomPage />} />
             <Route path="/employees" element={<EmployeePage />} />
