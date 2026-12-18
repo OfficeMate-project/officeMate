@@ -41,6 +41,12 @@ export async function fetchDepartmentUsers(id: number) {
   return data
 }
 
+// 부서 없는 직원만 배정할 수 있다. 한 명이라도 안 되면 전원 취소된다(409 USER_ALREADY_IN_DEPARTMENT).
+export async function assignDepartmentUsers(id: number, userIds: number[]) {
+  const { data } = await http.post<Employee[]>(`/departments/${id}/users`, { userIds })
+  return data
+}
+
 // 그 부서 소속만 지정할 수 있다(아니면 400 MANAGER_NOT_IN_DEPARTMENT). 기존 부서장은 교체된다.
 export async function assignManager(id: number, userId: number) {
   const { data } = await http.put<Department>(`/departments/${id}/manager`, { userId })
