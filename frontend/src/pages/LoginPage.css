@@ -42,3 +42,17 @@
   font-size: 13px;
   color: var(--color-text-sub);
 }
+
+.login-page__footer a {
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.login-page__notice {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--color-primary-subtle);
+  font-size: 14px;
+  color: var(--color-primary);
+}

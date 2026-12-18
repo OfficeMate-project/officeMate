@@ -195,6 +195,61 @@
           ]
         },
         {
+          "name": "내 정보",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "description": "토큰의 직원 정보. 성공 200, 응답 { id, email, name, phone, role, annualLeave, departmentName }. 로그인 (샘플 직원) 다음이면 정민재(8)가 옵니다."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 내 정보\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json()).to.not.have.property(\"password\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "내 정보 - 토큰 없음 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "토큰 없이 보내면 401 UNAUTHORIZED."
+          }
+        },
+        {
           "name": "로그인 - 비밀번호 틀림 401",
           "request": {
             "method": "POST",

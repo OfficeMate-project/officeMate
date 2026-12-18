@@ -1,0 +1,228 @@
+/* 상태·알림 색은 tokens.css에 아직 없어 이 화면 안에서만 쓴다. */
+.leave-page__notice,
+.leave-page__badge,
+.leave-page__approve,
+.leave-page__reject {
+  --leave-pending: #b7791f;
+  --leave-pending-bg: #fff6d6;
+  --leave-approved: #1f7a4d;
+  --leave-approved-bg: #e1f6ea;
+  --leave-rejected: #c53030;
+  --leave-rejected-bg: #fde8e8;
+  --leave-cancelled: #6b7280;
+  --leave-cancelled-bg: #eceef1;
+}
+
+.leave-page__notice {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+}
+
+.leave-page__notice--success {
+  color: var(--leave-approved);
+  background-color: var(--leave-approved-bg);
+}
+
+.leave-page__notice--error {
+  color: var(--leave-rejected);
+  background-color: var(--leave-rejected-bg);
+}
+
+.leave-page__tabs {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.leave-page__tab {
+  margin-bottom: -1px;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-sub);
+  background: none;
+  cursor: pointer;
+}
+
+.leave-page__tab--active {
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+}
+
+.leave-page__balance {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-4);
+}
+
+.leave-page__balance-label {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-sub);
+}
+
+.leave-page__balance-value {
+  margin: var(--space-2) 0 0;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.leave-page__section-title {
+  margin: var(--space-8) 0 var(--space-4);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.leave-page__form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-4);
+}
+
+.leave-page__form-reason,
+.leave-page__form-footer {
+  grid-column: 1 / -1;
+}
+
+.leave-page__textarea {
+  height: auto;
+  padding: var(--space-3);
+  font-family: inherit;
+  resize: vertical;
+}
+
+.leave-page__counter {
+  align-self: flex-end;
+  font-size: 13px;
+  color: var(--color-text-sub);
+}
+
+.leave-page__form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.leave-page__estimate {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-sub);
+}
+
+.leave-page__estimate strong {
+  color: var(--color-text);
+}
+
+.leave-page__empty {
+  margin: 0;
+  padding: var(--space-8) var(--space-4);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  text-align: center;
+  color: var(--color-text-sub);
+  background-color: var(--color-surface);
+}
+
+.leave-page__table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+}
+
+.leave-page__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.leave-page__table th,
+.leave-page__table td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.leave-page__table th {
+  font-size: 13px;
+  color: var(--color-text-sub);
+  background-color: var(--color-bg);
+}
+
+.leave-page__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.leave-page__table .leave-page__reason {
+  min-width: 160px;
+  max-width: 280px;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.leave-page__badge {
+  display: inline-block;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.leave-page__badge--pending {
+  color: var(--leave-pending);
+  background-color: var(--leave-pending-bg);
+}
+
+.leave-page__badge--approved {
+  color: var(--leave-approved);
+  background-color: var(--leave-approved-bg);
+}
+
+.leave-page__badge--rejected {
+  color: var(--leave-rejected);
+  background-color: var(--leave-rejected-bg);
+}
+
+.leave-page__badge--cancelled {
+  color: var(--leave-cancelled);
+  background-color: var(--leave-cancelled-bg);
+}
+
+.leave-page__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.button.leave-page__approve,
+.button.leave-page__reject {
+  height: 36px;
+  color: var(--color-surface);
+}
+
+.button.leave-page__approve {
+  background-color: var(--leave-approved);
+}
+
+.button.leave-page__reject {
+  background-color: var(--leave-rejected);
+}
+
+.leave-page__pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.leave-page__page-info {
+  font-size: 14px;
+  color: var(--color-text-sub);
+}

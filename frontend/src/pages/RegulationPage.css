@@ -1,0 +1,134 @@
+.regulation-page__sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.regulation-page__section-title {
+  margin: 0 0 var(--space-4);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.regulation-page__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.regulation-page__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.regulation-page__field--grow {
+  flex: 1 1 260px;
+}
+
+.regulation-page__label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.regulation-page__select,
+.regulation-page__file {
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.regulation-page__hint {
+  margin: var(--space-3) 0 0;
+  font-size: 14px;
+  color: var(--color-text-sub);
+}
+
+.regulation-page__error {
+  margin: var(--space-3) 0 0;
+  font-size: 14px;
+  color: var(--color-danger);
+}
+
+.regulation-page__empty {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-sub);
+}
+
+.regulation-page__table-wrap {
+  overflow-x: auto;
+}
+
+.regulation-page__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.regulation-page__table th,
+.regulation-page__table td {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+}
+
+.regulation-page__table th {
+  color: var(--color-text-sub);
+  font-weight: 600;
+}
+
+.regulation-page__actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.regulation-page__results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.regulation-page__result {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.regulation-page__result-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.regulation-page__result-file {
+  font-weight: 700;
+}
+
+.regulation-page__badge {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-primary-subtle);
+  color: var(--color-primary);
+  font-size: 13px;
+}
+
+.regulation-page__score {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--color-text-sub);
+}
+
+.regulation-page__result-content {
+  margin: var(--space-3) 0 0;
+  white-space: pre-wrap;
+  line-height: 1.6;
+}

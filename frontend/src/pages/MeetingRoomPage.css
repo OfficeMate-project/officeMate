@@ -1,0 +1,175 @@
+.meeting-room-page__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.meeting-room-page__title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.meeting-room-page__fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.meeting-room-page__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.meeting-room-page__select {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.meeting-room-page__select-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.meeting-room-page__select select {
+  height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  background-color: var(--color-surface);
+}
+
+.meeting-room-page__select select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.meeting-room-page__error {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-danger);
+}
+
+.meeting-room-page__empty {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-sub);
+}
+
+.meeting-room-page__notice {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-danger);
+  background-color: var(--color-bg);
+}
+
+.meeting-room-page__results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meeting-room-page__result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.meeting-room-page__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* 타임라인: 09~18시를 30분 18칸으로 나눈 줄 */
+.meeting-room-page__timeline {
+  overflow-x: auto;
+}
+
+.meeting-room-page__timeline-row {
+  display: grid;
+  grid-template-columns: 96px minmax(540px, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.meeting-room-page__timeline-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.meeting-room-page__timeline-name small {
+  font-weight: 400;
+  color: var(--color-text-sub);
+}
+
+.meeting-room-page__timeline-track {
+  display: grid;
+  grid-template-columns: repeat(18, 1fr);
+  min-height: 36px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg);
+}
+
+.meeting-room-page__timeline-row--head .meeting-room-page__timeline-track {
+  min-height: 0;
+  border: none;
+  background: none;
+}
+
+.meeting-room-page__timeline-hour {
+  grid-column: span 2;
+  font-size: 12px;
+  color: var(--color-text-sub);
+}
+
+.meeting-room-page__slot {
+  grid-row: 1;
+  overflow: hidden;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  line-height: 28px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--color-primary);
+  background-color: var(--color-primary-subtle);
+}
+
+.meeting-room-page__table-wrap {
+  overflow-x: auto;
+}
+
+.meeting-room-page__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.meeting-room-page__table th,
+.meeting-room-page__table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.meeting-room-page__row--canceled {
+  color: var(--color-text-sub);
+  background-color: var(--color-bg);
+}
