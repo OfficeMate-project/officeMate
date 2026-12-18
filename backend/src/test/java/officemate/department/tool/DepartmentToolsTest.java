@@ -1,6 +1,7 @@
 package officemate.department.tool;
 
 import officemate.department.dto.DepartmentContactResponse;
+import officemate.department.dto.DepartmentResponse;
 import officemate.department.dto.EmployeeResponse;
 import officemate.department.exception.DepartmentErrorCode;
 import officemate.department.service.DepartmentService;
@@ -32,6 +33,39 @@ class DepartmentToolsTest {
 
     @InjectMocks
     private DepartmentTools departmentTools;
+
+    @Nested
+    @DisplayName("부서 목록 조회 Tool")
+    class GetDepartments {
+
+        @Test
+        @DisplayName("전체 부서 목록을 그대로 돌려준다")
+        void success() {
+            // given
+            DepartmentResponse management = new DepartmentResponse(1L, "경영지원팀", "02-100-1000", 2L, "김영희");
+            DepartmentResponse sales = new DepartmentResponse(4L, "영업팀", "02-100-4000", null, null);
+            given(departmentService.findAll()).willReturn(List.of(management, sales));
+
+            // when
+            List<DepartmentResponse> result = departmentTools.getDepartments();
+
+            // then
+            assertThat(result).containsExactly(management, sales);
+        }
+
+        @Test
+        @DisplayName("부서가 없으면 빈 목록을 돌려준다")
+        void empty() {
+            // given
+            given(departmentService.findAll()).willReturn(List.of());
+
+            // when
+            List<DepartmentResponse> result = departmentTools.getDepartments();
+
+            // then
+            assertThat(result).isEmpty();
+        }
+    }
 
     @Nested
     @DisplayName("부서장·연락처 조회 Tool")
