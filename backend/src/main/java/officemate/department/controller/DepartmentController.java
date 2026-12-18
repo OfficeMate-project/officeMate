@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import officemate.department.dto.DepartmentRequest;
 import officemate.department.dto.DepartmentResponse;
+import officemate.department.dto.DepartmentUsersRequest;
 import officemate.department.dto.EmployeeResponse;
 import officemate.department.dto.ManagerAssignRequest;
 import officemate.department.service.DepartmentService;
@@ -26,7 +27,7 @@ import java.util.List;
  * 2번 조직·직원 영역: 부서 API
  *
  * 권한 (로그인은 1번 SecurityConfig 가 확인한다)
- *   - 관리자 전용: 부서 생성·수정·삭제, 부서장 지정·해제 → @PreAuthorize("hasRole('ADMIN')")
+ *   - 관리자 전용: 부서 생성·수정·삭제, 부서장 지정·해제, 직원 배정 → @PreAuthorize("hasRole('ADMIN')")
  *                  관리자가 아니면 403 FORBIDDEN
  *   - 로그인 사용자: 부서 목록·상세, 부서별 직원 목록
  */
@@ -95,5 +96,13 @@ public class DepartmentController {
     @GetMapping("/{id}/users")
     public ResponseEntity<List<EmployeeResponse>> getUsers(@PathVariable Long id) {
         return ResponseEntity.ok(employeeService.getUsersByDepartment(id));
+    }
+
+    // 부서 없는 직원을 한 명 이상 배정. 한 명이라도 안 되면 전원 취소된다.
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/{id}/users")
+    public ResponseEntity<List<EmployeeResponse>> assignUsers(@PathVariable Long id,
+                                                              @Valid @RequestBody DepartmentUsersRequest request) {
+        return ResponseEntity.ok(employeeService.assignDepartment(id, request.userIds()));
     }
 }

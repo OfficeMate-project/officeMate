@@ -71,7 +71,10 @@
 | | PUT | `/api/departments/{id}/manager` | 부서장 지정 (기존 부서장은 교체) | 관리자 |
 | | DELETE | `/api/departments/{id}/manager` | 부서장 해제 | 관리자 |
 | | GET | `/api/departments/{id}/users` | 부서별 직원 목록 | 로그인 |
+| | POST | `/api/departments/{id}/users` | 부서 없는 직원 배정 (여러 명) | 관리자 |
 | 2. 직원 | GET | `/api/employees?name=&departmentId=` | 직원 검색 (이름 부분 일치, 부서) | 로그인 |
+| | GET | `/api/employees/unassigned` | 부서 없는 직원 목록 (이름순, 관리자 계정 제외) | 관리자 |
+| | DELETE | `/api/employees/{id}/department` | 부서 해제 (부서장이면 409) | 관리자 |
 | 2. 공지 | POST | `/api/notices` | 공지 등록 (휴가 불가·회의실 불가 표시) | 관리자 |
 | | GET | `/api/notices?date=` | 공지 목록 (date가 있으면 그날 공지만) | 로그인 |
 | | DELETE | `/api/notices/{id}` | 공지 삭제 | 관리자 |
@@ -182,6 +185,12 @@
 [{ "id": 6, "name": "홍길동", "email": "hong.gildong@officemate.com", "phone": "010-3000-0001", "departmentId": 3, "departmentName": "개발팀" }]
 ```
 
+#### 부서 배정 `POST /api/departments/{id}/users`
+요청 `{ "userIds": [11, 12] }` → 응답 200 `EmployeeResponse[]` (배정된 직원)
+- 부서 없는 직원만 배정합니다. 한 명이라도 배정할 수 없으면 전원 취소됩니다.
+- 부서를 옮길 때는 `DELETE /api/employees/{id}/department`(204)로 해제한 뒤 배정합니다.
+- 배정할 수 있는 직원은 `GET /api/employees/unassigned`로 조회합니다. 응답은 `EmployeeResponse[]`이고 부서는 `null`입니다.
+
 #### 공지 등록 `POST /api/notices`
 요청
 ```json
@@ -204,6 +213,8 @@
 | `DUPLICATE_DEPARTMENT_NAME` | 409 | 이미 있는 부서 이름 |
 | `DEPARTMENT_HAS_USERS` | 409 | 직원이 있는 부서는 삭제 불가 |
 | `MANAGER_NOT_IN_DEPARTMENT` | 400 | 부서장은 그 부서 소속이어야 함 |
+| `USER_ALREADY_IN_DEPARTMENT` | 409 | 이미 부서가 있는 직원은 배정 불가 |
+| `MANAGER_CANNOT_LEAVE_DEPARTMENT` | 409 | 부서장은 부서 해제 불가 |
 | `NOTICE_NOT_FOUND` | 404 | 공지를 찾을 수 없음 |
 | `PAST_NOTICE_DATE` | 400 | 지난 날짜에는 공지 등록 불가 |
 
