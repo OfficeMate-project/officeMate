@@ -11,6 +11,7 @@ import MeetingRoomPage from './pages/MeetingRoomPage'
 import NotFoundPage from './pages/NotFoundPage'
 import NoticeAdminPage from './pages/NoticeAdminPage'
 import RegulationPage from './pages/RegulationPage'
+import SignupPage from './pages/SignupPage'
 
 // 메뉴 목록은 navigation.ts, 화면 연결은 여기서 한다. 화면마다 pages/ 아래 파일 하나를 쓴다.
 export default function App() {
@@ -19,6 +20,7 @@ export default function App() {
       <Routes>
         <Route element={<PublicRoute />}>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
         </Route>
 
         <Route element={<PrivateRoute />}>

@@ -10,6 +10,19 @@ export interface LoginResponse {
   accessToken: string
 }
 
+export interface SignupRequest {
+  email: string
+  password: string
+  name: string
+  phone?: string
+}
+
+export interface SignupResponse {
+  id: number
+  email: string
+  name: string
+}
+
 export type Role = 'USER' | 'ADMIN'
 
 export interface MyInfo {
@@ -24,6 +37,11 @@ export interface MyInfo {
 
 export async function login(request: LoginRequest) {
   const { data } = await http.post<LoginResponse>('/auth/login', request)
+  return data
+}
+
+export async function signup(request: SignupRequest) {
+  const { data } = await http.post<SignupResponse>('/auth/signup', request)
   return data
 }
 
